@@ -1,0 +1,428 @@
+"""テーブル駆動のテキスト解決器（REQ-L8〜REQ-L11）。
+
+役割はアンカーの入力キーだけから決める。スロットの並び順などからの推測はしない
+（REQ-L10）。表に無い ``class_type`` は「辿らない」で止める。
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from . import table
+from .graph import Graph, node_id_key
+
+#: JPS の名前付き区切り（aiMetaViewer の NAMED_DELIMITERS と同じ対応）。
+NAMED_DELIMITERS = {
+    "none": "",
+    "space": " ",
+    "comma": ", ",
+    "newline": "\n",
+    "new line": "\n",
+}
+
+_MAX_DEPTH = 64
+
+
+@dataclass
+class AnchorResolution:
+    """アンカー1個の解決結果。"""
+
+    node: str
+    class_type: str
+    pos: str | None
+    neg: str | None
+
+    def as_dict(self) -> dict:
+        return {"node": self.node, "class_type": self.class_type,
+                "pos": self.pos, "neg": self.neg}
+
+
+@dataclass
+class GraphResolution:
+    """グラフ1件の解決結果。"""
+
+    pos: str | None = None
+    neg: str | None = None
+    anchors: list[AnchorResolution] = field(default_factory=list)
+    unconnected: list[str] = field(default_factory=list)
+    reason: str | None = None
+
+    @property
+    def extracted(self) -> bool:
+        return self.pos is not None
+
+
+class Resolver:
+    def __init__(self, graph: Graph) -> None:
+        self.graph = graph
+        self.used: set[str] = set()
+
+    # -- 入口 ---------------------------------------------------------
+    def resolve(self) -> GraphResolution:
+        anchors = [nid for nid in self.graph.order
+                   if (spec := table.spec_of(self.graph.nodes[nid]["class_type"])) is not None
+                   and spec.kind == table.ANCHOR]
+        result = GraphResolution()
+        if not anchors:
+            result.reason = "no_anchor"
+            result.unconnected = self._unconnected()
+            return result
+
+        for node_id in anchors:
+            node = self.graph.nodes[node_id]
+            spec = table.spec_of(node["class_type"])
+            result.anchors.append(AnchorResolution(
+                node=node_id,
+                class_type=node["class_type"],
+                pos=self._direction(node, spec, "positive"),
+                neg=self._direction(node, spec, "negative"),
+            ))
+
+        pairs = {self._pair_key(a) for a in result.anchors}
+        if len(pairs) == 1 and result.anchors[0].pos is not None:
+            result.pos = result.anchors[0].pos
+            result.neg = result.anchors[0].neg
+        elif len(pairs) > 1:
+            result.reason = "anchor_mismatch"
+        else:
+            result.reason = "no_text"
+
+        result.unconnected = self._unconnected()
+        return result
+
+    @staticmethod
+    def _pair_key(anchor: AnchorResolution) -> tuple[str | None, str]:
+        """アンカー間の比較用。neg の未取得は空文字列として扱う（§6.3）。"""
+        return (anchor.pos, anchor.neg if anchor.neg is not None else "")
+
+    # -- アンカーから1方向 ---------------------------------------------
+    def _direction(self, node: dict, spec: table.NodeSpec, role: str) -> str | None:
+        inputs = node["inputs"]
+        if spec.kind == table.ANCHOR and spec.guider:
+            link = inputs.get(spec.guider)
+            if link is None:
+                return None
+            return self._via_guider(link, role)
+        key = spec.positive if role == "positive" else spec.negative
+        if key is None:
+            return None
+        link = inputs.get(key)
+        if link is None:
+            return None
+        return self._conditioning(link, role)
+
+    def _via_guider(self, link, role: str) -> str | None:
+        if not isinstance(link, tuple):
+            return None
+        node = self.graph.nodes.get(link[0])
+        if node is None:
+            return None
+        spec = table.spec_of(node["class_type"])
+        if spec is None or spec.kind != table.GUIDER:
+            return None
+        key = spec.positive if role == "positive" else spec.negative
+        if key is None:
+            return None
+        next_link = node["inputs"].get(key)
+        if next_link is None:
+            return None
+        return self._conditioning(next_link, role)
+
+    # -- CONDITIONING を1段辿る ---------------------------------------
+    def _conditioning(self, link, role: str, depth: int = 0) -> str | None:
+        if depth > _MAX_DEPTH or not isinstance(link, tuple):
+            return None
+        node_id, slot = link
+        node = self.graph.nodes.get(node_id)
+        if node is None:
+            return None
+        spec = table.spec_of(node["class_type"])
+        if spec is None:
+            return None
+        kind = spec.kind
+
+        # 出力スロットに役割があるノード（中継兼アンカー等）は、要求された役割と
+        # 一致するスロットのときだけ辿る。
+        if spec.outputs and 0 <= slot < len(spec.outputs):
+            out_role = spec.outputs[slot]
+            if out_role in ("positive", "negative"):
+                if out_role != role:
+                    return None
+                key = spec.roles.get(role)
+                if key is None:
+                    return None
+                value = node["inputs"].get(key)
+                if value is None:
+                    return None
+                if isinstance(value, str):
+                    return value or None
+                if spec.kind == table.ENCODER_PORTS:
+                    text = self._text(value)
+                    if text:
+                        return text
+                return self._conditioning(value, role, depth + 1)
+
+        if kind in (table.ENCODER, table.ROLE_TEXT):
+            if kind == table.ROLE_TEXT and spec.role != role:
+                return None
+            return self._fields_text(node_id, node, spec)
+
+        if kind == table.RELAY:
+            next_link = self._relay_link(node, spec, slot)
+            if next_link is None:
+                return None
+            return self._conditioning(next_link, role, depth + 1)
+
+        if kind == table.RELAY_PORTS:
+            if slot < 0 or slot >= len(spec.outputs):
+                return None
+            if spec.outputs[slot] != role:
+                return None
+            key = spec.roles.get(role)
+            if key is None:
+                return None
+            next_link = node["inputs"].get(key)
+            if next_link is None:
+                return None
+            return self._conditioning(next_link, role, depth + 1)
+
+        # テキストを出すノードが CONDITIONING の位置に繋がっている場合は、
+        # アンカーの入力キーが役割を明示しているので（pos/neg）、その本文を
+        # その役割のテキストとして解決する（``docs/decisions.md`` の D-4）。
+        if kind in (table.TEXT, table.CONCAT, table.DYNAMIC):
+            text = self._text(link, depth + 1)
+            return text or None
+
+        # COMBINE / ZERO / EXTERNAL / ANCHOR / GUIDER は CONDITIONING の役割を
+        # 決められない。推測しない（REQ-L10）。
+        return None
+
+    def _relay_link(self, node: dict, spec: table.NodeSpec, slot: int):
+        key = spec.conditioning
+        if key:
+            return node["inputs"].get(key)
+        # Reroute（frontend ノード）: 宣言順で最初のリンク入力。
+        for value in node["inputs"].values():
+            if isinstance(value, tuple):
+                return value
+        return None
+
+    # -- テキストフィールド -------------------------------------------
+    def _fields_text(self, node_id: str, node: dict, spec: table.NodeSpec) -> str | None:
+        """エンコーダ／役割固定ノードのテキスト。
+
+        複数フィールドがある場合、**同じ本文が重複しているときだけ**採用する。
+        異なる本文の合成（text_g + text_l 等）は決定的なプロンプトにならないため
+        決めない（``docs/decisions.md`` の D-3）。
+        """
+        texts: list[str] = []
+        for name in spec.fields:
+            value = node["inputs"].get(name)
+            if value is None:
+                continue
+            text = self._text(value)
+            if text:
+                texts.append(text)
+        if not texts:
+            return None
+        if len(set(texts)) > 1:
+            return None
+        self.used.add(node_id)
+        return texts[0]
+
+    # -- STRING の解決 ------------------------------------------------
+    def _text(self, value, depth: int = 0) -> str | None:
+        if depth > _MAX_DEPTH:
+            return None
+        if isinstance(value, str):
+            return value
+        if not isinstance(value, tuple):
+            return None
+        node_id, _slot = value
+        node = self.graph.nodes.get(node_id)
+        if node is None:
+            return None
+        spec = table.spec_of(node["class_type"])
+        if spec is None:
+            return None
+
+        if spec.kind == table.TEXT:
+            for name in spec.fields:
+                raw = node["inputs"].get(name)
+                if raw is None:
+                    continue
+                text = self._text(raw, depth + 1)
+                if text is not None:
+                    self.used.add(node_id)
+                    return text
+            return None
+
+        if spec.kind == table.DYNAMIC:
+            for name in spec.prefer:
+                raw = node["inputs"].get(name)
+                if isinstance(raw, str) and raw != "":
+                    self.used.add(node_id)
+                    return raw
+            for name in spec.prefer:
+                raw = node["inputs"].get(name)
+                if isinstance(raw, tuple):
+                    text = self._text(raw, depth + 1)
+                    if text:
+                        self.used.add(node_id)
+                        return text
+            return None
+
+        if spec.kind == table.CONCAT:
+            return self._concat(node_id, node, spec, depth)
+
+        return None
+
+    def _concat(self, node_id: str, node: dict, spec: table.NodeSpec, depth: int) -> str | None:
+        names = self._parts(node, spec)
+        values: list[str] = []
+        for name in names:
+            raw = node["inputs"].get(name)
+            if raw is None:
+                continue
+            text = self._text(raw, depth + 1)
+            if text is None:
+                # 部品が未解決なら連結結果も決めない（空として捨てない）。
+                return None
+            if text == "":
+                continue
+            values.append(text)
+        if not values:
+            return None
+        delimiter = self._delimiter(node, spec)
+        if delimiter is None:
+            return None
+        self.used.add(node_id)
+        return delimiter.join(values)
+
+    @staticmethod
+    def _parts(node: dict, spec: table.NodeSpec) -> list[str]:
+        if spec.parts:
+            return list(spec.parts)
+        if not spec.parts_pattern:
+            return []
+        pattern = re.compile(spec.parts_pattern)
+        names = [name for name in node["inputs"] if pattern.match(name)]
+        if spec.parts_sort == "numeric":
+            names.sort(key=lambda name: int(m.group()) if (m := re.search(r"\d+", name)) else 0)
+        else:
+            names.sort()
+        return names
+
+    def _delimiter(self, node: dict, spec: table.NodeSpec) -> str | None:
+        key = spec.delimiter_field
+        if not key:
+            return spec.default_delimiter
+        raw = node["inputs"].get(key)
+        if isinstance(raw, tuple):
+            raw = self._text(raw)
+        if isinstance(raw, str):
+            if spec.class_type == "Text Concatenate (JPS)":
+                return NAMED_DELIMITERS.get(raw.lower(), raw)
+            if raw != "":
+                return raw
+        return spec.default_delimiter
+
+    # -- 未接続テキスト -----------------------------------------------
+    def _unconnected(self) -> list[str]:
+        text_kinds = {table.ENCODER, table.ENCODER_PORTS, table.ROLE_TEXT, table.TEXT,
+                      table.DYNAMIC, table.CONCAT}
+        out: list[str] = []
+        seen: set[str] = set()
+        for node_id in sorted(self.graph.nodes, key=node_id_key):
+            if node_id in self.used:
+                continue
+            node = self.graph.nodes[node_id]
+            spec = table.spec_of(node["class_type"])
+            if spec is None or spec.kind not in text_kinds:
+                continue
+            saved = set(self.used)
+            texts = self._texts_of_node(node, spec)
+            self.used = saved
+            for text in texts:
+                if text and text not in seen:
+                    seen.add(text)
+                    out.append(text)
+        return out
+
+    def _texts_of_node(self, node: dict, spec: table.NodeSpec) -> list[str]:
+        """1ノードから取れる本文（複数フィールドは全て。役割が決まらない本文の一覧用）。"""
+        texts: list[str] = []
+        if spec.kind == table.CONCAT:
+            names = self._parts(node, spec)
+            values: list[str] = []
+            for name in names:
+                raw = node["inputs"].get(name)
+                if raw is None:
+                    continue
+                text = self._text(raw)
+                if text is None:
+                    return []
+                if text:
+                    values.append(text)
+            if not values:
+                return []
+            delimiter = self._delimiter(node, spec)
+            return [] if delimiter is None else [delimiter.join(values)]
+        if spec.kind == table.DYNAMIC:
+            for name in spec.prefer:
+                raw = node["inputs"].get(name)
+                if isinstance(raw, str) and raw != "":
+                    return [raw]
+                if isinstance(raw, tuple):
+                    text = self._text(raw)
+                    if text:
+                        return [text]
+            return []
+        for name in spec.fields:
+            raw = node["inputs"].get(name)
+            if raw is None:
+                continue
+            text = self._text(raw)
+            if text:
+                texts.append(text)
+        return texts
+
+    def _text_of_node(self, node: dict, spec: table.NodeSpec) -> str | None:
+        if spec.kind == table.CONCAT:
+            names = self._parts(node, spec)
+            values: list[str] = []
+            for name in names:
+                raw = node["inputs"].get(name)
+                if raw is None:
+                    continue
+                text = self._text(raw)
+                if text is None:
+                    return None
+                if text:
+                    values.append(text)
+            if not values:
+                return None
+            delimiter = self._delimiter(node, spec)
+            return None if delimiter is None else delimiter.join(values)
+        if spec.kind == table.DYNAMIC:
+            for name in spec.prefer:
+                raw = node["inputs"].get(name)
+                if isinstance(raw, str) and raw != "":
+                    return raw
+                if isinstance(raw, tuple):
+                    text = self._text(raw)
+                    if text:
+                        return text
+            return None
+        texts: list[str] = []
+        for name in spec.fields:
+            raw = node["inputs"].get(name)
+            if raw is None:
+                continue
+            text = self._text(raw)
+            if text:
+                texts.append(text)
+        if not texts or len(set(texts)) > 1:
+            return None
+        return texts[0]

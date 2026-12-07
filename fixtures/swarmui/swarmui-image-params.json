@@ -1,0 +1,25 @@
+{
+  "case_id": "swarmui-image-params",
+  "note": "SwarmUI 公式ドキュメントの Full Example。実画像から採取したものではない（ローカルに実物が無いため）。genuine な実サンプルは不足素材として報告する。",
+  "origin": "docs-example: SwarmUI docs/Image Metadata Format.md の Full Example（sdGalleryImporter tests/assets/swarmui/image_params.json）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "parameters",
+        "body": "{\n  \"sui_image_params\": {\n    \"prompt\": \"a photo of a cat\",\n    \"model\": \"OfficialStableDiffusion/sd_xl_base_1.0\",\n    \"seed\": 1,\n    \"steps\": 20,\n    \"cfgscale\": 7.0,\n    \"aspectratio\": \"1:1\",\n    \"width\": 1024,\n    \"height\": 1024,\n    \"automaticvae\": true,\n    \"negativeprompt\": \"\",\n    \"swarm_version\": \"0.9.3.1\"\n  },\n  \"sui_extra_data\": {\n    \"date\": \"2025-01-25\",\n    \"prep_time\": \"6.11 sec\",\n    \"generation_time\": \"4.84 sec\"\n  },\n  \"sui_models\": [\n    {\n      \"name\": \"OfficialStableDiffusion/sd_xl_base_1.0.safetensors\",\n      \"param\": \"model\",\n      \"hash\": \"0xd7a9105a900fd52748f20725fe52fe52b507fd36bee4fc107b1550a26e6ee1d7\"\n    }\n  ]\n}\n"
+      }
+    ]
+  },
+  "expected": {
+    "source": "swarmui",
+    "pos": "a photo of a cat",
+    "neg": "",
+    "status": "extracted",
+    "provenance": {
+      "kind": "swarmui.sui_image_params"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

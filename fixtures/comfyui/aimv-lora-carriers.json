@@ -1,0 +1,26 @@
+{
+  "case_id": "aimv-lora-carriers",
+  "note": "aiMetaViewer 回帰フィクスチャ（loraMetadata）。プロンプトを持たず LoRA 情報だけのグラフは未抽出（unconnected も空）。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"Power Lora Loader (rgthree)\", \"inputs\": {\"lora_1\": {\"on\": false, \"lora\": \"off.safetensors\", \"strength\": 1}, \"lora_2\": {\"on\": true, \"lora\": \"split.safetensors\", \"strength\": 0.6, \"strengthTwo\": 0.4}, \"lora_3\": {\"on\": true, \"lora\": \"None\", \"strength\": 1}, \"lora_4\": {\"on\": true, \"lora\": \"zero.safetensors\", \"strength\": 0}, \"lora_5\": {\"on\": true, \"lora\": \"single.safetensors\", \"strength\": 0.8}}}, \"2\": {\"class_type\": \"Lora Loader Stack (rgthree)\", \"inputs\": {\"model\": [\"1\", 0], \"lora_01\": \"stacked.safetensors\", \"strength_01\": 0.75, \"lora_02\": \"None\", \"strength_02\": 1, \"lora_03\": \"skipped.safetensors\", \"strength_03\": 0}}, \"3\": {\"class_type\": \"LoRA Stacker\", \"inputs\": {\"model\": [\"2\", 0], \"input_mode\": \"simple\", \"lora_count\": 3, \"lora_name_1\": \"eff_a.safetensors\", \"lora_wt_1\": 0.5, \"model_str_1\": 1, \"clip_str_1\": 1, \"lora_name_2\": \"None\", \"lora_wt_2\": 1, \"model_str_2\": 1, \"clip_str_2\": 1, \"lora_name_3\": \"eff_b.safetensors\", \"lora_wt_3\": 1, \"model_str_3\": 1, \"clip_str_3\": 1, \"lora_name_4\": \"outside_count.safetensors\", \"lora_wt_4\": 1, \"model_str_4\": 1, \"clip_str_4\": 1}}, \"4\": {\"class_type\": \"LoRA Stacker\", \"inputs\": {\"model\": [\"3\", 0], \"input_mode\": \"advanced\", \"lora_count\": 1, \"lora_name_1\": \"eff_adv.safetensors\", \"lora_wt_1\": 1, \"model_str_1\": 0.7, \"clip_str_1\": 0.3}}, \"10\": {\"class_type\": \"CheckpointLoaderSimple\", \"inputs\": {\"ckpt_name\": \"model.safetensors\"}}, \"11\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"model\": [\"4\", 0], \"positive\": [\"1\", 0]}}, \"12\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"11\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

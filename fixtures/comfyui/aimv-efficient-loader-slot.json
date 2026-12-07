@@ -1,0 +1,25 @@
+{
+  "case_id": "aimv-efficient-loader-slot",
+  "note": "aiMetaViewer 回帰フィクスチャ（efficientLoaderSlotMetadata）。Efficient Loader の positive/negative 入力から pos/neg を解決する。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"4\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"NEGATIVE TEXT\", \"clip\": [\"253\", 5]}}, \"13\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"POSITIVE TEXT\", \"clip\": [\"253\", 5]}}, \"253\": {\"class_type\": \"Efficient Loader\", \"inputs\": {\"ckpt_name\": \"model.safetensors\", \"positive\": [\"13\", 0], \"negative\": [\"4\", 0]}}, \"254\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"steps\": 20, \"cfg\": 8, \"model\": [\"253\", 0], \"positive\": [\"253\", 1], \"negative\": [\"253\", 2]}}, \"299\": {\"class_type\": \"SaveImage\", \"inputs\": {\"filename_prefix\": \"ComfyUI\", \"images\": [\"254\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "POSITIVE TEXT",
+    "neg": "NEGATIVE TEXT",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

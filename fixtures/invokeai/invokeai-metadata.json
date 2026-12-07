@@ -1,0 +1,25 @@
+{
+  "case_id": "invokeai-metadata",
+  "note": "実物の InvokeAI 画像（公開サンプル）から取り出した invokeai_metadata チャンク本文。sdGalleryImporter の実物採取記録（tests/assets/provenance.md）と同じ本文。",
+  "origin": "real-chunk: https://isgenai.com/examples/guide-lab/invokeai-record.png の invokeai_metadata（sdGalleryImporter tests/assets/invokeai/metadata.json）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "invokeai_metadata",
+        "body": "{\"app_version\":\"6.0.0\",\"generation_mode\":\"txt2img\",\"positive_prompt\":\"Controlled example: three folded paper stars\",\"negative_prompt\":\"text\",\"seed\":0,\"steps\":30,\"cfg_scale\":4.5,\"scheduler\":\"euler\",\"width\":1024,\"height\":768,\"model\":{\"name\":\"demonstration-only\"}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "invokeai",
+    "pos": "Controlled example: three folded paper stars",
+    "neg": "text",
+    "status": "extracted",
+    "provenance": {
+      "kind": "invokeai.invokeai_metadata"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

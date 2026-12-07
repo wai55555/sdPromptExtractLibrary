@@ -1,0 +1,200 @@
+"""フラット形式（REQ-L6）と生成元の判定のテスト。
+
+規範は sdGalleryImporter 仕様 §6.1〜§6.3・§6.7。
+"""
+
+import unittest
+
+from prompt_extract import Record, extract
+from prompt_extract.flat import (
+    A1111,
+    INVOKEAI,
+    NOVELAI,
+    SWARMUI,
+    UNKNOWN,
+    looks_like_parameters,
+    novelai_pair,
+    split_a1111,
+)
+
+
+def records(*items):
+    return [Record(source=source, keyword=keyword, body=body) for source, keyword, body in items]
+
+
+class A1111SplitTest(unittest.TestCase):
+    def test_negative_prompt_and_steps(self):
+        pos, neg = split_a1111("a, b\nNegative prompt: bad\nSteps: 20, Sampler: euler")
+        self.assertEqual(pos, "a, b")
+        self.assertEqual(neg, "bad")
+
+    def test_without_negative_prompt(self):
+        pos, neg = split_a1111("a, b\nSteps: 20, Sampler: euler")
+        self.assertEqual(pos, "a, b")
+        self.assertEqual(neg, "")
+
+    def test_without_parameters_line(self):
+        pos, neg = split_a1111("a, b\nNegative prompt: bad\nmore bad")
+        self.assertEqual(pos, "a, b")
+        self.assertEqual(neg, "bad\nmore bad")
+
+    def test_only_first_negative_prompt_splits(self):
+        pos, neg = split_a1111("a\nNegative prompt: b\nNegative prompt: c")
+        self.assertEqual(pos, "a")
+        self.assertEqual(neg, "b\nNegative prompt: c")
+
+    def test_crlf_and_trailing_blank_lines(self):
+        pos, neg = split_a1111("a\r\nNegative prompt: b\r\n\r\n")
+        self.assertEqual(pos, "a")
+        self.assertEqual(neg, "b")
+
+    def test_no_normalization_of_prompt_text(self):
+        pos, neg = split_a1111("  spaced ,, tags \nNegative prompt: (bad:1.2),  x ")
+        self.assertEqual(pos, "  spaced ,, tags ")
+        self.assertEqual(neg, "(bad:1.2),  x ")
+
+    def test_negative_prompt_prefix_space_is_removed(self):
+        _, neg = split_a1111("a\nNegative prompt: bad")
+        self.assertEqual(neg, "bad")
+
+    def test_looks_like_parameters(self):
+        self.assertTrue(looks_like_parameters("x\nNegative prompt: y"))
+        self.assertTrue(looks_like_parameters("x\nSteps: 1"))
+        self.assertFalse(looks_like_parameters("just a prompt"))
+        self.assertFalse(looks_like_parameters(""))
+
+
+class NovelAITest(unittest.TestCase):
+    def test_description_and_uc(self):
+        result = extract(records(
+            ("PngText", "Comment", '{"prompt": "p", "uc": "u"}'),
+            ("PngText", "Description", "d"),
+        ))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual((result.pos, result.neg), ("d", "u"))
+        self.assertEqual(result.provenance["kind"], "novelai.comment_uc")
+
+    def test_comment_prompt_is_used_without_description(self):
+        result = extract(records(("PngText", "Comment", '{"prompt": "from comment", "uc": "u"}')))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual(result.pos, "from comment")
+
+    def test_comment_without_uc_is_extracted_with_empty_negative(self):
+        result = extract(records(
+            ("PngText", "Comment", '{"prompt": "p"}'),
+            ("PngText", "Description", "d"),
+        ))
+        self.assertEqual(result.status, "extracted")
+        self.assertEqual(result.neg, "")
+        self.assertEqual(result.provenance["kind"], "novelai.comment_prompt")
+
+    def test_comment_without_prompt_or_uc_is_not_novelai(self):
+        self.assertIsNone(novelai_pair('{"other": 1}', "d"))
+        result = extract(records(
+            ("PngText", "Comment", '{"other": 1}'),
+            ("PngText", "Description", "d"),
+        ))
+        self.assertEqual(result.source, UNKNOWN)
+        self.assertEqual(result.pos, "d")
+
+    def test_description_alone_is_unknown_source(self):
+        result = extract(records(("PngText", "Description", "only description")))
+        self.assertEqual(result.source, UNKNOWN)
+        self.assertEqual(result.status, "extracted")
+        self.assertEqual(result.provenance["kind"], "unknown.description")
+
+    def test_xmp_description_is_not_used(self):
+        # レコードはあるが生成元を判定できない → source は unknown（REQ-6.1 の総括）。
+        result = extract(records(("PngXmp", "Description", "xmp text")))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+
+class SwarmAndInvokeTest(unittest.TestCase):
+    SWARM = ('{"sui_image_params": {"prompt": "sw", "negativeprompt": "sw-neg"},'
+             ' "sui_extra_data": {}}')
+
+    def test_swarmui_from_parameters_chunk(self):
+        result = extract(records(("PngText", "parameters", self.SWARM)))
+        self.assertEqual(result.source, SWARMUI)
+        self.assertEqual((result.pos, result.neg), ("sw", "sw-neg"))
+        self.assertEqual(result.provenance["kind"], "swarmui.sui_image_params")
+
+    def test_swarmui_from_exif_usercomment(self):
+        result = extract(records(("JpegExif", "UserComment", self.SWARM)))
+        self.assertEqual(result.source, SWARMUI)
+
+    def test_invokeai_metadata(self):
+        body = '{"positive_prompt": "ip", "negative_prompt": "in"}'
+        result = extract(records(("PngText", "invokeai_metadata", body)))
+        self.assertEqual(result.source, INVOKEAI)
+        self.assertEqual((result.pos, result.neg), ("ip", "in"))
+
+    def test_invokeai_without_negative(self):
+        result = extract(records(("PngText", "invokeai_metadata", '{"positive_prompt": "ip"}')))
+        self.assertEqual((result.pos, result.neg), ("ip", ""))
+
+    def test_legacy_sd_metadata_is_not_implemented(self):
+        # InvokeAI 旧 sd-metadata 形式は importer §6.1 の表に無い（Phase 3 で追記）。
+        result = extract(records(("PngText", "sd-metadata", '{"image": {"prompt": "x"}}')))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+
+class PriorityTest(unittest.TestCase):
+    def test_novelai_wins_over_a1111(self):
+        result = extract(records(
+            ("PngText", "Comment", '{"prompt": "np", "uc": "nu"}'),
+            ("PngText", "parameters", "a1111 pos\nNegative prompt: a1111 neg"),
+        ))
+        self.assertEqual(result.source, NOVELAI)
+
+    def test_comfyui_wins_over_a1111(self):
+        graph = ('{"1": {"class_type": "KSampler", "inputs": {"positive": ["2", 0],'
+                 ' "negative": ["3", 0]}},'
+                 ' "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "cp"}},'
+                 ' "3": {"class_type": "CLIPTextEncode", "inputs": {"text": "cn"}}}')
+        result = extract(records(
+            ("PngText", "prompt", graph),
+            ("PngText", "parameters", "a1111 pos\nNegative prompt: a1111 neg"),
+        ))
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual(result.pos, "cp")
+
+    def test_a1111_wins_over_swarmui(self):
+        result = extract(records(
+            ("PngText", "parameters", "a1111 pos\nNegative prompt: a1111 neg"),
+            ("PngText", "UserComment", '{"sui_image_params": {"prompt": "sw"}}'),
+        ))
+        self.assertEqual(result.source, A1111)
+
+    def test_detected_source_is_reported_when_pos_is_missing(self):
+        # 生成元は判定できたが pos が取れない → source はその生成元、status は未抽出。
+        result = extract(records(("PngText", "Comment", '{"uc": "u"}')))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual(result.status, "unextracted")
+        self.assertIsNone(result.pos)
+
+
+class DispatchTest(unittest.TestCase):
+    def test_xmp_records_are_ignored_for_dispatch(self):
+        self.assertEqual(extract(records(
+            ("PngXmp", "parameters", "a\nNegative prompt: b"))).source, "unknown")
+
+    def test_jpeg_comment_parameters_is_a1111(self):
+        result = extract(records(("JpegComment", None, "p\nNegative prompt: n\nSteps: 1")))
+        self.assertEqual(result.source, A1111)
+        self.assertEqual((result.pos, result.neg), ("p", "n"))
+
+    def test_exif_imagedescription_parameters_is_a1111(self):
+        result = extract(records(("JpegExif", "ImageDescription", "p\nNegative prompt: n")))
+        self.assertEqual(result.source, A1111)
+
+    def test_json_parameters_without_swarm_keys_is_ignored(self):
+        result = extract(records(("PngText", "parameters", '{"not": "swarm"}')))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+
+if __name__ == "__main__":
+    unittest.main()

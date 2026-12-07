@@ -1,0 +1,412 @@
+"""ComfyUI のグラフ辿り（REQ-L7〜REQ-L11）のテスト。"""
+
+import json
+import unittest
+
+from prompt_extract import Record, extract
+from prompt_extract.graph import normalize
+
+
+def api_graph(**nodes):
+    return json.dumps(nodes, ensure_ascii=False)
+
+
+def prompt_record(body):
+    return [Record(source="PngText", keyword="prompt", body=body)]
+
+
+def workflow_record(body):
+    return [Record(source="PngText", keyword="workflow", body=body)]
+
+
+def clip(node_id, text, *, clip=("4", 1)):
+    return (node_id, {"class_type": "CLIPTextEncode",
+                      "inputs": {"text": text, "clip": list(clip)}})
+
+
+def sampler(node_id, positive, negative, **extra):
+    inputs = {"seed": 1, "steps": 20, "cfg": 7.0, "sampler_name": "euler",
+              "scheduler": "normal", "denoise": 1.0,
+              "model": ["4", 0], "positive": positive, "negative": negative,
+              "latent_image": ["5", 0]}
+    inputs.update(extra)
+    return (node_id, {"class_type": "KSampler", "inputs": inputs})
+
+
+def graph(*pairs):
+    return dict(pairs)
+
+
+class ApiFormatTest(unittest.TestCase):
+    def test_literal_prompts(self):
+        body = api_graph(**graph(clip("7", "pos"), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0])))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+        self.assertEqual(result.provenance, {"kind": "comfyui.prompt"})
+        self.assertEqual(result.unconnected_texts, [])
+
+    def test_no_normalization(self):
+        body = api_graph(**graph(
+            clip("7", "  pos ,, tag  \n"),
+            clip("8", " (neg:1.2),,x "),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "  pos ,, tag  \n")
+        self.assertEqual(result.neg, " (neg:1.2),,x ")
+
+    def test_wrapper_prompt_is_unwrapped(self):
+        inner = graph(clip("7", "pos"), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]))
+        body = json.dumps({"prompt": inner, "workflow": {"nodes": []}})
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "pos")
+
+    def test_positive_only(self):
+        node = sampler("6", ["7", 0], ["8", 0])
+        body = api_graph(**graph(clip("7", "pos"), clip("8", ""), node))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "extracted")
+        self.assertEqual(result.neg, "")
+
+    def test_broken_json_is_not_extracted(self):
+        result = extract(prompt_record("{not json"))
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual(result.status, "unextracted")
+
+    def test_unknown_node_stops_traversal(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "Mystery Loader", "inputs": {"positive": ["7", 0], "negative": ["8", 0]}}),
+            sampler("6", ["9", 1], ["9", 2]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "no_text")
+        self.assertEqual(sorted(result.unconnected_texts), ["neg", "pos"])
+
+    def test_combine_node_does_not_decide_roles(self):
+        body = api_graph(**graph(
+            clip("7", "a"), clip("8", "b"),
+            ("9", {"class_type": "ConditioningCombine",
+                   "inputs": {"conditioning_1": ["7", 0], "conditioning_2": ["8", 0]}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(sorted(result.unconnected_texts), ["a", "b"])
+
+    def test_relay_node_keeps_role(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "ConditioningSetArea",
+                   "inputs": {"conditioning": ["7", 0], "width": 64, "height": 64, "x": 0, "y": 0,
+                              "strength": 1.0}}),
+            ("10", {"class_type": "ConditioningSetTimestepRange",
+                    "inputs": {"conditioning": ["8", 0], "start": 0.0, "end": 1.0}}),
+            sampler("6", ["9", 0], ["10", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+
+    def test_relay_ports_use_output_slot_role(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "LTXVConditioning",
+                   "inputs": {"positive": ["7", 0], "negative": ["8", 0], "frame_rate": 25.0}}),
+            sampler("6", ["9", 0], ["9", 1]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+
+    def test_relay_ports_wrong_slot_is_not_used(self):
+        # 負側の出力（slot 1）を pos に繋いでも、役割が違うので採用しない。
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "LTXVConditioning",
+                   "inputs": {"positive": ["7", 0], "negative": ["8", 0], "frame_rate": 25.0}}),
+            sampler("6", ["9", 1], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "no_text")
+
+    def test_text_node_in_conditioning_position(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "PrimitiveString", "inputs": {"value": "draft text"}}),
+            clip("7", "pos"), clip("8", "neg"), sampler("6", ["7", 0], ["11", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "draft text"))
+
+    def test_text_link_inside_encoder(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "Text Multiline", "inputs": {"text": "linked pos"}}),
+            clip("7", ["11", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "linked pos")
+
+    def test_concat_uses_declared_delimiter(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "Text Multiline", "inputs": {"text": "a"}}),
+            ("12", {"class_type": "Text Multiline", "inputs": {"text": "b"}}),
+            ("13", {"class_type": "StringConcatenate",
+                    "inputs": {"string_a": ["11", 0], "string_b": ["12", 0], "delimiter": " | "}}),
+            clip("7", ["13", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "a | b")
+
+    def test_concat_with_unresolved_part_stays_unresolved(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "Text Multiline", "inputs": {"text": "a"}}),
+            ("12", {"class_type": "Mystery Text", "inputs": {"text": "b"}}),
+            ("13", {"class_type": "StringConcatenate",
+                    "inputs": {"string_a": ["11", 0], "string_b": ["12", 0], "delimiter": " | "}}),
+            clip("7", ["13", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+    def test_multiple_encoders_with_distinct_fields_are_not_combined(self):
+        # text_g と text_l が異なる SDXL エンコーダは、1本の文字列に決めない。
+        body = api_graph(**graph(
+            ("7", {"class_type": "CLIPTextEncodeSDXL",
+                   "inputs": {"text_g": "global", "text_l": "local"}}),
+            ("8", {"class_type": "CLIPTextEncodeSDXL",
+                   "inputs": {"text_g": "bad", "text_l": "bad"}}),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertIn("global", result.unconnected_texts)
+
+    def test_multiple_encoders_with_identical_fields(self):
+        body = api_graph(**graph(
+            ("7", {"class_type": "CLIPTextEncodeSDXL", "inputs": {"text_g": "same", "text_l": "same"}}),
+            ("8", {"class_type": "CLIPTextEncodeSDXL", "inputs": {"text_g": "bad", "text_l": "bad"}}),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("same", "bad"))
+
+    def test_wildcard_prefers_populated_text(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "ImpactWildcardProcessor",
+                    "inputs": {"wildcard_text": "__a__", "populated_text": "artist_a, 1girl"}}),
+            clip("7", ["11", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "artist_a, 1girl")
+
+    def test_external_node_is_not_resolved(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "SDPromptReader", "inputs": {"image": ["12", 0]}}),
+            clip("7", ["11", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+
+class MultipleAnchorTest(unittest.TestCase):
+    def test_agreeing_anchors_are_adopted(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+            sampler("9", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+        self.assertEqual(len(result.provenance["anchors"]), 2)
+
+    def test_mismatching_anchors_are_unextracted(self):
+        body = api_graph(**graph(
+            clip("7", "pos1"), clip("8", "neg1"),
+            clip("10", "pos2"), clip("11", "neg2"),
+            sampler("6", ["7", 0], ["8", 0]),
+            sampler("9", ["10", 0], ["11", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "anchor_mismatch")
+        self.assertEqual(len(result.provenance["anchors"]), 2)
+        # 各アンカーの解決結果は provenance に残る（どれが本線かは決めない）。
+        # 本文自体は役割が決まっているため unconnected には落とさない。
+        self.assertEqual(result.unconnected_texts, [])
+
+    def test_one_unresolved_anchor_makes_the_pair_mismatch(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "Mystery Loader", "inputs": {}}),
+            sampler("6", ["7", 0], ["8", 0]),
+            sampler("10", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "anchor_mismatch")
+
+
+class GuiderTest(unittest.TestCase):
+    def test_cfgguider_through_sampler_custom_advanced(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "CFGGuider",
+                   "inputs": {"cfg": 3.5, "model": ["4", 0],
+                              "positive": ["7", 0], "negative": ["8", 0]}}),
+            ("10", {"class_type": "SamplerCustomAdvanced",
+                    "inputs": {"noise": ["11", 0], "guider": ["9", 0],
+                               "sampler": ["12", 0], "sigmas": ["13", 0],
+                               "latent_image": ["5", 0]}}),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+
+    def test_basicguider_conditioning_is_positive(self):
+        body = api_graph(**graph(
+            clip("7", "pos"),
+            ("9", {"class_type": "BasicGuider", "inputs": {"model": ["4", 0], "conditioning": ["7", 0]}}),
+            ("10", {"class_type": "SamplerCustomAdvanced",
+                    "inputs": {"noise": ["11", 0], "guider": ["9", 0],
+                               "sampler": ["12", 0], "sigmas": ["13", 0],
+                               "latent_image": ["5", 0]}}),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "pos")
+        self.assertEqual(result.neg, "")
+
+    def test_sampler_custom_with_direct_ports(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("10", {"class_type": "SamplerCustom",
+                    "inputs": {"add_noise": True, "noise_seed": 1, "cfg": 7.0,
+                               "positive": ["7", 0], "negative": ["8", 0],
+                               "sampler": ["12", 0], "sigmas": ["13", 0],
+                               "latent_image": ["5", 0]}}),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+
+    def test_unknown_guider_is_not_traversed(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "Custom Guider",
+                   "inputs": {"positive": ["7", 0], "negative": ["8", 0]}}),
+            ("10", {"class_type": "SamplerCustomAdvanced",
+                    "inputs": {"guider": ["9", 0], "noise": ["11", 0]}}),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+
+class ParametersFallbackTest(unittest.TestCase):
+    PARAMETERS = "fallback pos\nNegative prompt: fallback neg\nSteps: 20"
+
+    def test_fallback_fires_when_graph_resolves_nothing(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "SDPromptReader", "inputs": {}}),
+            clip("7", ["11", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract([
+            Record(source="PngText", keyword="prompt", body=body),
+            Record(source="PngText", keyword="parameters", body=self.PARAMETERS),
+        ])
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual((result.pos, result.neg), ("fallback pos", "fallback neg"))
+        self.assertEqual(result.provenance, {"kind": "comfyui.parameters_fallback"})
+
+    def test_fallback_does_not_override_graph_result(self):
+        body = api_graph(**graph(clip("7", "pos"), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0])))
+        result = extract([
+            Record(source="PngText", keyword="prompt", body=body),
+            Record(source="PngText", keyword="parameters", body=self.PARAMETERS),
+        ])
+        self.assertEqual(result.pos, "pos")
+        self.assertEqual(result.provenance, {"kind": "comfyui.prompt"})
+
+    def test_fallback_is_not_used_without_comfyui_candidate(self):
+        result = extract([Record(source="PngText", keyword="parameters", body=self.PARAMETERS)])
+        self.assertEqual(result.source, "a1111")
+
+    def test_json_parameters_do_not_fall_back(self):
+        body = api_graph(**graph(
+            ("11", {"class_type": "SDPromptReader", "inputs": {}}),
+            clip("7", ["11", 0]), sampler("6", ["7", 0], ["11", 0]),
+        ))
+        result = extract([
+            Record(source="PngText", keyword="prompt", body=body),
+            Record(source="PngText", keyword="parameters", body='{"sui_image_params": {"prompt": "sw"}}'),
+        ])
+        self.assertEqual(result.source, "swarmui")
+        self.assertEqual(result.pos, "sw")
+
+
+class WorkflowFormatTest(unittest.TestCase):
+    def test_ui_workflow_with_widgets_and_links(self):
+        workflow = {
+            "nodes": [
+                {"id": 11, "type": "PrimitiveStringMultiline", "widgets_values": ["linked pos"], "inputs": []},
+                {"id": 7, "type": "CLIPTextEncode", "widgets_values": [""],
+                 "inputs": [{"name": "text", "link": 1}]},
+                {"id": 8, "type": "CLIPTextEncode", "widgets_values": ["neg"], "inputs": []},
+                {"id": 6, "type": "KSampler", "widgets_values": [1, 20, 7.0, "euler", "normal", 1.0],
+                 "inputs": [{"name": "positive", "link": 2}, {"name": "negative", "link": 3}]},
+            ],
+            "links": [
+                [1, 11, 0, 7, 0, "STRING"],
+                [2, 7, 0, 6, 1, "CONDITIONING"],
+                [3, 8, 0, 6, 2, "CONDITIONING"],
+            ],
+        }
+        result = extract(workflow_record(json.dumps(workflow)))
+        self.assertEqual(result.provenance, {"kind": "comfyui.workflow"})
+        self.assertEqual((result.pos, result.neg), ("linked pos", "neg"))
+
+    def test_reroute_is_relayed(self):
+        workflow = {
+            "nodes": [
+                {"id": 7, "type": "CLIPTextEncode", "widgets_values": ["pos"], "inputs": []},
+                {"id": 10, "type": "Reroute", "inputs": [{"name": "", "link": 1}]},
+                {"id": 6, "type": "KSampler", "widgets_values": [],
+                 "inputs": [{"name": "positive", "link": 2}]},
+            ],
+            "links": [
+                [1, 7, 0, 10, 0, "CONDITIONING"],
+                [2, 10, 0, 6, 0, "CONDITIONING"],
+            ],
+        }
+        result = extract(workflow_record(json.dumps(workflow)))
+        self.assertEqual(result.pos, "pos")
+
+    def test_normalize_reports_format(self):
+        self.assertIsNone(normalize("workflow", json.dumps({"nodes": [], "links": []})))
+        normalized = normalize("prompt", api_graph(**graph(clip("7", "x"))))
+        self.assertEqual(normalized.fmt, "prompt")
+
+    def test_xmp_prompt_record_is_not_a_candidate(self):
+        body = api_graph(**graph(clip("7", "pos"), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0])))
+        result = extract([Record(source="PngXmp", keyword="prompt", body=body)])
+        self.assertEqual(result.source, "unknown")
+
+
+class WorkflowOnlyImageTest(unittest.TestCase):
+    def test_workflow_only_records_are_extracted(self):
+        workflow = {
+            "nodes": [
+                {"id": 8, "type": "CLIPTextEncode", "widgets_values": ["neg"], "inputs": []},
+                {"id": 7, "type": "CLIPTextEncode", "widgets_values": ["pos"], "inputs": []},
+                {"id": 6, "type": "KSampler", "widgets_values": [1, 20, 7.0, "euler", "normal", 1.0],
+                 "inputs": [{"name": "positive", "link": 1}, {"name": "negative", "link": 2}]},
+            ],
+            "links": [
+                [1, 7, 0, 6, 1, "CONDITIONING"],
+                [2, 8, 0, 6, 2, "CONDITIONING"],
+            ],
+        }
+        result = extract(workflow_record(json.dumps(workflow)))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+        self.assertEqual(result.provenance["kind"], "comfyui.workflow")
+
+
+if __name__ == "__main__":
+    unittest.main()

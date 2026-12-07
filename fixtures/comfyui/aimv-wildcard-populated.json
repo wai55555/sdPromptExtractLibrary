@@ -1,0 +1,25 @@
+{
+  "case_id": "aimv-wildcard-populated",
+  "note": "aiMetaViewer 回帰フィクスチャ（wildcardMetadata）。Wildcard は populated_text（実際に符号化された本文）を採る。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"190\": {\"class_type\": \"ImpactWildcardProcessor\", \"inputs\": {\"wildcard_text\": \"__artist__ __quality__, __pose__\", \"populated_text\": \"artist_a, best quality, standing\", \"mode\": \"populate\", \"seed\": 672859705335854}}, \"191\": {\"class_type\": \"Text Concatenate (JPS)\", \"inputs\": {\"delimiter\": \"comma\", \"text1\": [\"190\", 0]}}, \"254\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"191\", 0]}}, \"299\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"254\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "artist_a, best quality, standing",
+    "neg": "",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

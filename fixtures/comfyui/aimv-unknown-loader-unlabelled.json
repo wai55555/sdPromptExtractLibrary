@@ -1,0 +1,29 @@
+{
+  "case_id": "aimv-unknown-loader-unlabelled",
+  "note": "aiMetaViewer 回帰フィクスチャ（unknownLoaderMetadata）。表に無いローダーの中継は辿らず、両方のテキストを unconnected に残す。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"4\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"NEGATIVE TEXT\"}}, \"13\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"POSITIVE TEXT\"}}, \"254\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"model\": [\"900\", 0], \"positive\": [\"900\", 1], \"negative\": [\"900\", 2]}}, \"299\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"254\", 0]}}, \"900\": {\"class_type\": \"Mystery Loader\", \"inputs\": {\"ckpt_name\": \"model.safetensors\", \"positive\": [\"13\", 0], \"negative\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [
+      "NEGATIVE TEXT",
+      "POSITIVE TEXT"
+    ],
+    "semantics_version": "0.1.0"
+  }
+}

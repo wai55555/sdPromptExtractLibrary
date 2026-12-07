@@ -1,0 +1,30 @@
+{
+  "case_id": "aimv-sdprompt-reader-fallback",
+  "note": "aiMetaViewer 回帰フィクスチャ（sdpromptReaderOnlyMetadata）。グラフは実行時読み取りで解決できないため parameters フォールバックが発火する。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "parameters",
+        "body": "masterpiece, best quality, amazing quality, very aesthetic, absurdres\n(artist_a:0.65),(artist_b:0.5),(artist_c:0.15),(artist_d:0.35),\n(aged down,petite:1.45)\n, depth of field,(indoors), ,blue sky,palm tree\n((living room)),french ,windows,room,curtains,wall,shelf,plant\nsitting,white sofa\nside view,holding cup,glass,drinking\nprofile\n1girl,white bonnet\ncharacter_x,white dress, pink bow, blonde hair, long hair, twintails,elbow gloves, purple eyes, rabbit hair ornament, very long hair, white pantyhose\n,dutch angle,\n\nNegative prompt: bad quality,worst quality,worst detail,sketch,censor,,watermark,, long leg,long legs ,long body,shiny skin,bad hands,mutate hands,6 fingers,6 toes,many fingers,extra ,multiple boys,multiple girls,chibi, doll,(mature female)\n,wide shot,full body,full shot,hood up,mature female,yellow lights\nSteps: 20, Sampler: euler_simple, CFG scale: 8.0, Seed: 1051347665780460, Size: 1024x1024, Model hash: a5f58eb1c3, Model: waiIllustriousSDXL_v160, VAE hash: 235745af8d, VAE: sdxl.vae, Version: ComfyUI, Hashes: {\"model\": \"a5f58eb1c3\", \"vae\": \"235745af8d\"}"
+      },
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"257\": {\"class_type\": \"UltimateSDUpscale\", \"inputs\": {\"upscale_by\": 1.5, \"seed\": 1, \"steps\": 14, \"cfg\": 3.5, \"image\": [\"259\", 0], \"model\": [\"308\", 0], \"positive\": [\"260\", 0], \"negative\": [\"261\", 0], \"vae\": [\"253\", 4]}}, \"259\": {\"class_type\": \"SDPromptReader\", \"inputs\": {\"image\": [\"282\", 0], \"parameter_index\": 0}}, \"260\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"280\", 0], \"clip\": [\"253\", 5]}}, \"261\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"281\", 0], \"clip\": [\"253\", 5]}}, \"278\": {\"class_type\": \"Text Prompt (JPS)\", \"inputs\": {\"text\": \"\"}}, \"279\": {\"class_type\": \"Text Prompt (JPS)\", \"inputs\": {\"text\": \"\"}}, \"280\": {\"class_type\": \"Text Concatenate (JPS)\", \"inputs\": {\"delimiter\": \"comma\", \"text1\": [\"259\", 2], \"text2\": [\"279\", 0]}}, \"281\": {\"class_type\": \"Text Concatenate (JPS)\", \"inputs\": {\"delimiter\": \"comma\", \"text1\": [\"259\", 3], \"text2\": [\"278\", 0]}}, \"282\": {\"class_type\": \"SDBatchLoader\", \"inputs\": {\"path\": \"output/previous\", \"image_load_limit\": 0, \"start_index\": 0}}, \"299\": {\"class_type\": \"SDPromptSaver\", \"inputs\": {\"positive\": [\"259\", 2], \"negative\": [\"259\", 3], \"images\": [\"257\", 0]}}, \"308\": {\"class_type\": \"Power Lora Loader (rgthree)\", \"inputs\": {\"model\": [\"253\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "masterpiece, best quality, amazing quality, very aesthetic, absurdres\n(artist_a:0.65),(artist_b:0.5),(artist_c:0.15),(artist_d:0.35),\n(aged down,petite:1.45)\n, depth of field,(indoors), ,blue sky,palm tree\n((living room)),french ,windows,room,curtains,wall,shelf,plant\nsitting,white sofa\nside view,holding cup,glass,drinking\nprofile\n1girl,white bonnet\ncharacter_x,white dress, pink bow, blonde hair, long hair, twintails,elbow gloves, purple eyes, rabbit hair ornament, very long hair, white pantyhose\n,dutch angle,\n",
+    "neg": "bad quality,worst quality,worst detail,sketch,censor,,watermark,, long leg,long legs ,long body,shiny skin,bad hands,mutate hands,6 fingers,6 toes,many fingers,extra ,multiple boys,multiple girls,chibi, doll,(mature female)\n,wide shot,full body,full shot,hood up,mature female,yellow lights",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.parameters_fallback"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

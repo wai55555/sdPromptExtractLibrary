@@ -1,0 +1,25 @@
+{
+  "case_id": "a1111-parameters-split",
+  "note": "実画像の PNG parameters チャンク。Negative prompt: 行と Steps: 行を含む。",
+  "origin": "real: /mnt/e/pixiv_ai/AI練習帖 (62025033) pixiv/130283596_p0 - レイチェル =アルカード　営み.png（2026-12-07 採取）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "parameters",
+        "body": "masterpiece,best quality,anime screenshot,anime coloring,jewelry,sound effects only,dynamic angle,indoors,blazblue,\nBREAK\n1girl,<lora:rachel_alucard_IL:0.8>,rachel alucard,blonde hair,long hair,twintails,red eyes,bow,ribbon,red bow,hair ribbon,dress,frills,very long hair,\nopen clothes,nipples,loli,skinny,narrow waist,child,flat chest,\nblush,sweat,heavy breathing,expressionless,\nBREAK\n1boy,big_man,huge penis,pussy,vaginal,sex,spread legs,cowgirl position,standing,riding,arms up,hand in own hair,hetero,testicles,,cum in pussy,bukkake,large insertion,faceless male,\nmosaic censoring,bar censor,motion lines,motion blur,\nNegative prompt: (worst quality,low quality:1.4),extra arms,extra legs,photo,3d,low_contrast,chinese text,korean text,speech bubble,spoken,\nSteps: 20, Sampler: Euler a, Schedule type: Automatic, CFG scale: 5.5, Seed: 3090255886, Size: 1024x768, Model hash: b8a203e61e, Model: cocoIllustriousNoobxl_v10, Denoising strength: 0.5, Clip skip: 2, Hires Module 1: Use same choices, Hires CFG Scale: 7, Hires upscale: 2, Hires upscaler: R-ESRGAN 4x+ Anime6B, Lora hashes: \"rachel_alucard_IL: 9121458bfe95\", Version: f2.0.1v1.10.1-previous-662-g0ced1d0c"
+      }
+    ]
+  },
+  "expected": {
+    "source": "a1111",
+    "pos": "masterpiece,best quality,anime screenshot,anime coloring,jewelry,sound effects only,dynamic angle,indoors,blazblue,\nBREAK\n1girl,<lora:rachel_alucard_IL:0.8>,rachel alucard,blonde hair,long hair,twintails,red eyes,bow,ribbon,red bow,hair ribbon,dress,frills,very long hair,\nopen clothes,nipples,loli,skinny,narrow waist,child,flat chest,\nblush,sweat,heavy breathing,expressionless,\nBREAK\n1boy,big_man,huge penis,pussy,vaginal,sex,spread legs,cowgirl position,standing,riding,arms up,hand in own hair,hetero,testicles,,cum in pussy,bukkake,large insertion,faceless male,\nmosaic censoring,bar censor,motion lines,motion blur,",
+    "neg": "(worst quality,low quality:1.4),extra arms,extra legs,photo,3d,low_contrast,chinese text,korean text,speech bubble,spoken,",
+    "status": "extracted",
+    "provenance": {
+      "kind": "a1111.parameters"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

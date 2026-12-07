@@ -1,0 +1,39 @@
+{
+  "case_id": "comfyui-prompt-multi-anchor-agree",
+  "note": "実画像の prompt。KSampler が複数（hires fix 系）で、全アンカーが同一の pos/neg ペアに解決する（§4.3 の採用側）。",
+  "origin": "real: /mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png の prompt チャンク（全文）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"inputs\": {\"ckpt_name\": \"waiNsfwIllustrious16.BHnI.safetensors\"}, \"class_type\": \"CheckpointLoaderSimple\", \"_meta\": {\"title\": \"Checkpoint\\u52a0\\u8f7d\\u5668\\uff08\\u7b80\\u6613\\uff09\"}}, \"7\": {\"inputs\": {\"lora_name\": \"\\u89d2\\u8272\\u5361 \\u7ea2\\u9a6c\\u5c3etailred_sn20.safetensors\", \"strength_model\": 1.0, \"strength_clip\": 2.0, \"model\": [\"1\", 0], \"clip\": [\"1\", 1]}, \"class_type\": \"LoraLoader\", \"_meta\": {\"title\": \"\\u52a0\\u8f7dLoRA\"}}, \"10\": {\"inputs\": {\"lora_name\": \"\\u529f\\u80fd\\u5361 \\u706f\\u5149\\u4eae\\u5ea6\\u8c03\\u8282-1~1\\u6697~\\u4eaelightingslider.p7Y3.safetensors\", \"strength_model\": -0.6, \"strength_clip\": 1.0, \"model\": [\"7\", 0], \"clip\": [\"7\", 1]}, \"class_type\": \"LoraLoader\", \"_meta\": {\"title\": \"\\u52a0\\u8f7dLoRA\"}}, \"11\": {\"inputs\": {\"text\": \"masterpiece,best quality,amazing quality,very aesthetic,absurdres,newest,from above,\\ndark,flower field,glowing flowers,dutch angle,\\n1girl,solo,loli,ttailred, headgear,leotard,elbow gloves, gauntlets, thighhighs, waist armor,\\nlying,closed eyes,sleeping,\", \"clip\": [\"10\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP\\u6587\\u672c\\u7f16\\u7801\"}}, \"12\": {\"inputs\": {\"text\": \"perky breast,pussy, (worst quality, bad quality:1.1),very displeasing,lowres,blurry, watermark, signature,copyright,logo,jpeg artifacts,film grain,artistic error,bad anatomy, bad hands, wrong hand, retro, 2000s, 2010s, 2011s, 2012s, 2013s,pussy\\n aidxlv05_neg negativeXL_D unaestheticXL_Sky3.1 zPDXL-neg,verybadimagenegative_v1.3,missing fingers,extra digit,bad feet,missing toes,Extra toes,nude,penis,vaginal insertion,anal insertion,sex,anus,torn clothes,garter straps,bad quality,worst quality,worst detail,sketch,censor,\\n\", \"clip\": [\"10\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP\\u6587\\u672c\\u7f16\\u7801\"}}, \"13\": {\"inputs\": {\"seed\": 743899620122096, \"steps\": 32, \"cfg\": 8.7, \"sampler_name\": \"euler\", \"scheduler\": \"karras\", \"denoise\": 1.0, \"model\": [\"10\", 0], \"positive\": [\"11\", 0], \"negative\": [\"12\", 0], \"latent_image\": [\"14\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"K\\u91c7\\u6837\\u5668\"}}, \"14\": {\"inputs\": {\"width\": 1000, \"height\": 1304, \"batch_size\": 1}, \"class_type\": \"EmptyLatentImage\", \"_meta\": {\"title\": \"\\u7a7aLatent\\u56fe\\u50cf\"}}, \"17\": {\"inputs\": {\"upscale_method\": \"nearest-exact\", \"scale_by\": 1.8, \"samples\": [\"13\", 0]}, \"class_type\": \"LatentUpscaleBy\", \"_meta\": {\"title\": \"\\u7f29\\u653eLatent\\uff08\\u6bd4\\u4f8b\\uff09\"}}, \"18\": {\"inputs\": {\"seed\": 1062585422937672, \"steps\": 25, \"cfg\": 7.0, \"sampler_name\": \"euler\", \"scheduler\": \"karras\", \"denoise\": 0.6, \"model\": [\"10\", 0], \"positive\": [\"11\", 0], \"negative\": [\"12\", 0], \"latent_image\": [\"17\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"K\\u91c7\\u6837\\u5668\"}}, \"19\": {\"inputs\": {\"samples\": [\"18\", 0], \"vae\": [\"1\", 2]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE\\u89e3\\u7801\"}}, \"20\": {\"inputs\": {\"filename_prefix\": \"Maou\", \"images\": [\"19\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"\\u4fdd\\u5b58\\u56fe\\u50cf\"}}, \"26\": {\"inputs\": {\"samples\": [\"13\", 0], \"vae\": [\"1\", 2]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE\\u89e3\\u7801\"}}, \"28\": {\"inputs\": {\"filename_prefix\": \"ComfyUI\", \"images\": [\"26\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"\\u4fdd\\u5b58\\u56fe\\u50cf\"}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "masterpiece,best quality,amazing quality,very aesthetic,absurdres,newest,from above,\ndark,flower field,glowing flowers,dutch angle,\n1girl,solo,loli,ttailred, headgear,leotard,elbow gloves, gauntlets, thighhighs, waist armor,\nlying,closed eyes,sleeping,",
+    "neg": "perky breast,pussy, (worst quality, bad quality:1.1),very displeasing,lowres,blurry, watermark, signature,copyright,logo,jpeg artifacts,film grain,artistic error,bad anatomy, bad hands, wrong hand, retro, 2000s, 2010s, 2011s, 2012s, 2013s,pussy\n aidxlv05_neg negativeXL_D unaestheticXL_Sky3.1 zPDXL-neg,verybadimagenegative_v1.3,missing fingers,extra digit,bad feet,missing toes,Extra toes,nude,penis,vaginal insertion,anal insertion,sex,anus,torn clothes,garter straps,bad quality,worst quality,worst detail,sketch,censor,\n",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "anchors": [
+        {
+          "node": "13",
+          "class_type": "KSampler",
+          "pos": "masterpiece,best quality,amazing quality,very aesthetic,absurdres,newest,from above,\ndark,flower field,glowing flowers,dutch angle,\n1girl,solo,loli,ttailred, headgear,leotard,elbow gloves, gauntlets, thighhighs, waist armor,\nlying,closed eyes,sleeping,",
+          "neg": "perky breast,pussy, (worst quality, bad quality:1.1),very displeasing,lowres,blurry, watermark, signature,copyright,logo,jpeg artifacts,film grain,artistic error,bad anatomy, bad hands, wrong hand, retro, 2000s, 2010s, 2011s, 2012s, 2013s,pussy\n aidxlv05_neg negativeXL_D unaestheticXL_Sky3.1 zPDXL-neg,verybadimagenegative_v1.3,missing fingers,extra digit,bad feet,missing toes,Extra toes,nude,penis,vaginal insertion,anal insertion,sex,anus,torn clothes,garter straps,bad quality,worst quality,worst detail,sketch,censor,\n"
+        },
+        {
+          "node": "18",
+          "class_type": "KSampler",
+          "pos": "masterpiece,best quality,amazing quality,very aesthetic,absurdres,newest,from above,\ndark,flower field,glowing flowers,dutch angle,\n1girl,solo,loli,ttailred, headgear,leotard,elbow gloves, gauntlets, thighhighs, waist armor,\nlying,closed eyes,sleeping,",
+          "neg": "perky breast,pussy, (worst quality, bad quality:1.1),very displeasing,lowres,blurry, watermark, signature,copyright,logo,jpeg artifacts,film grain,artistic error,bad anatomy, bad hands, wrong hand, retro, 2000s, 2010s, 2011s, 2012s, 2013s,pussy\n aidxlv05_neg negativeXL_D unaestheticXL_Sky3.1 zPDXL-neg,verybadimagenegative_v1.3,missing fingers,extra digit,bad feet,missing toes,Extra toes,nude,penis,vaginal insertion,anal insertion,sex,anus,torn clothes,garter straps,bad quality,worst quality,worst detail,sketch,censor,\n"
+        }
+      ]
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

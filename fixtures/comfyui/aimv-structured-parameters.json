@@ -1,0 +1,30 @@
+{
+  "case_id": "aimv-structured-parameters",
+  "note": "aiMetaViewer 回帰フィクスチャ（structuredParametersMetadata）。parameters が JSON（SwarmUI 形式）なので A1111 フォールバックは発火せず、SwarmUI 候補として採用する。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "parameters",
+        "body": "{\"sui_image_params\":{\"prompt\":\"swarm prompt\",\"negativeprompt\":\"swarm negative\"}}"
+      },
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"LoadImage\", \"inputs\": {\"image\": \"input.png\"}}, \"2\": {\"class_type\": \"SaveImage\", \"inputs\": {\"filename_prefix\": \"ComfyUI\", \"images\": [\"1\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "swarmui",
+    "pos": "swarm prompt",
+    "neg": "swarm negative",
+    "status": "extracted",
+    "provenance": {
+      "kind": "swarmui.sui_image_params"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

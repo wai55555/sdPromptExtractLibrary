@@ -1,0 +1,25 @@
+{
+  "case_id": "aimv-ltx-api-cfgguider",
+  "note": "aiMetaViewer の LTX 回帰フィクスチャ（ltxApiGraph）。CFGGuider → LTXVConditioning → CLIPTextEncode を API 形式で辿る。",
+  "origin": "imported: aiMetaViewer tests/metadata/comfyui_ltx_graphs.test.cjs (ltxApiGraph)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"PrimitiveStringMultiline\", \"inputs\": {\"value\": \"a slow camera push through neon rain, cinematic\"}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"1\", 0]}}, \"3\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"blurry, low quality, watermark\"}}, \"4\": {\"class_type\": \"LTXVConditioning\", \"inputs\": {\"positive\": [\"2\", 0], \"negative\": [\"3\", 0]}}, \"5\": {\"class_type\": \"CFGGuider\", \"inputs\": {\"positive\": [\"4\", 0], \"negative\": [\"4\", 1], \"model\": [\"6\", 0], \"cfg\": 3.5}}, \"6\": {\"class_type\": \"LTXAVTextEncoderLoader\", \"inputs\": {\"text_encoder\": \"gemma_3_12B_it_fp4_mixed.safetensors\"}}, \"7\": {\"class_type\": \"SamplerCustomAdvanced\", \"inputs\": {\"noise\": [\"8\", 0], \"guider\": [\"5\", 0], \"sampler\": [\"9\", 0], \"sigmas\": [\"10\", 0]}}, \"8\": {\"class_type\": \"RandomNoise\", \"inputs\": {\"noise_seed\": 7}}, \"9\": {\"class_type\": \"KSamplerSelect\", \"inputs\": {\"sampler_name\": \"euler\"}}, \"10\": {\"class_type\": \"BasicScheduler\", \"inputs\": {\"steps\": 30}}, \"11\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"7\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "a slow camera push through neon rain, cinematic",
+    "neg": "blurry, low quality, watermark",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

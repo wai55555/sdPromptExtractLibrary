@@ -1,0 +1,25 @@
+{
+  "case_id": "aimv-ltx-workflow",
+  "note": "aiMetaViewer の LTX 回帰フィクスチャ（ltxWorkflowGraph）。同じ鎖を UI 形式（widgets_values＋links）で辿る。",
+  "origin": "imported: aiMetaViewer tests/metadata/comfyui_ltx_graphs.test.cjs (ltxWorkflowGraph)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "workflow",
+        "body": "{\"nodes\": [{\"id\": 1, \"type\": \"PrimitiveStringMultiline\", \"widgets_values\": [\"a slow camera push through neon rain, cinematic\"], \"inputs\": []}, {\"id\": 2, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"\"], \"inputs\": [{\"name\": \"text\", \"link\": 1}]}, {\"id\": 3, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"blurry, low quality, watermark\"], \"inputs\": []}, {\"id\": 4, \"type\": \"LTXVConditioning\", \"widgets_values\": [], \"inputs\": [{\"name\": \"positive\", \"link\": 2}, {\"name\": \"negative\", \"link\": 3}]}, {\"id\": 5, \"type\": \"CFGGuider\", \"widgets_values\": [3.5], \"inputs\": [{\"name\": \"positive\", \"link\": 4}, {\"name\": \"negative\", \"link\": 5}, {\"name\": \"model\", \"link\": 6}]}, {\"id\": 6, \"type\": \"LTXAVTextEncoderLoader\", \"widgets_values\": [\"gemma_3_12B_it_fp4_mixed.safetensors\"], \"inputs\": []}, {\"id\": 7, \"type\": \"SamplerCustomAdvanced\", \"widgets_values\": [], \"inputs\": [{\"name\": \"noise\", \"link\": 7}, {\"name\": \"guider\", \"link\": 8}, {\"name\": \"sampler\", \"link\": 9}, {\"name\": \"sigmas\", \"link\": 10}]}, {\"id\": 8, \"type\": \"RandomNoise\", \"widgets_values\": [7], \"inputs\": []}, {\"id\": 9, \"type\": \"KSamplerSelect\", \"widgets_values\": [\"euler\"], \"inputs\": []}, {\"id\": 10, \"type\": \"BasicScheduler\", \"widgets_values\": [30], \"inputs\": []}, {\"id\": 11, \"type\": \"SaveImage\", \"widgets_values\": [\"ltx/output\"], \"inputs\": [{\"name\": \"images\", \"link\": 11}]}], \"links\": [[1, 1, 0, 2, 0, \"STRING\"], [2, 2, 0, 4, 0, \"CONDITIONING\"], [3, 3, 0, 4, 1, \"CONDITIONING\"], [4, 4, 0, 5, 0, \"CONDITIONING\"], [5, 4, 1, 5, 1, \"CONDITIONING\"], [6, 6, 0, 5, 2, \"CLIP\"], [7, 8, 0, 7, 0, \"NOISE\"], [8, 5, 0, 7, 1, \"GUIDER\"], [9, 9, 0, 7, 2, \"SAMPLER\"], [10, 10, 0, 7, 3, \"SIGMAS\"], [11, 7, 0, 11, 0, \"LATENT\"]]}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "a slow camera push through neon rain, cinematic",
+    "neg": "blurry, low quality, watermark",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.workflow"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

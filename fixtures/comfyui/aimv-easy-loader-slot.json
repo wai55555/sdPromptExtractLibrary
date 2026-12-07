@@ -1,0 +1,25 @@
+{
+  "case_id": "aimv-easy-loader-slot",
+  "note": "aiMetaViewer 回帰フィクスチャ（easyLoaderSlotMetadata）。easy fullLoader の positive/negative 入力と出力スロット4/5。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"PrimitiveString\", \"inputs\": {\"value\": \"EASY POS\"}}, \"2\": {\"class_type\": \"PrimitiveString\", \"inputs\": {\"value\": \"EASY NEG\"}}, \"3\": {\"class_type\": \"easy fullLoader\", \"inputs\": {\"ckpt_name\": \"model.safetensors\", \"positive\": [\"1\", 0], \"negative\": [\"2\", 0]}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"model\": [\"3\", 1], \"positive\": [\"3\", 4], \"negative\": [\"3\", 5]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "EASY POS",
+    "neg": "EASY NEG",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

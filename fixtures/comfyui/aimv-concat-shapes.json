@@ -1,0 +1,40 @@
+{
+  "case_id": "aimv-concat-shapes",
+  "note": "aiMetaViewer 回帰フィクスチャ（concatMetadata）。KSampler 2個が別々の pos/neg を指すため、§4.3 の不一致規則で未抽出になる。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"PrimitiveString\", \"inputs\": {\"value\": \"core A\"}}, \"2\": {\"class_type\": \"PrimitiveString\", \"inputs\": {\"value\": \"core B\"}}, \"3\": {\"class_type\": \"StringConcatenate\", \"inputs\": {\"string_a\": [\"1\", 0], \"string_b\": [\"2\", 0], \"delimiter\": \" + \"}}, \"4\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"3\", 0]}}, \"5\": {\"class_type\": \"StringConstant\", \"inputs\": {\"string\": \"join A\"}}, \"6\": {\"class_type\": \"StringConstant\", \"inputs\": {\"string\": \"join B\"}}, \"7\": {\"class_type\": \"JoinStrings\", \"inputs\": {\"string1\": [\"5\", 0], \"string2\": [\"6\", 0]}}, \"8\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"7\", 0]}}, \"9\": {\"class_type\": \"Text Concatenate\", \"inputs\": {\"text_a\": \"was A\", \"text_b\": \"was B\", \"text_c\": \"was C\"}}, \"10\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"9\", 0]}}, \"11\": {\"class_type\": \"Text Prompt (JPS)\", \"inputs\": {\"text\": \"jps A\"}}, \"12\": {\"class_type\": \"Text Prompt (JPS)\", \"inputs\": {\"text\": \"jps B\"}}, \"13\": {\"class_type\": \"Text Concatenate (JPS)\", \"inputs\": {\"delimiter\": \"space\", \"text1\": [\"11\", 0], \"text2\": [\"12\", 0]}}, \"14\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"13\", 0]}}, \"20\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"4\", 0], \"negative\": [\"8\", 0]}}, \"21\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 2, \"positive\": [\"10\", 0], \"negative\": [\"14\", 0]}}, \"22\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"20\", 0]}}, \"23\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"21\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "anchor_mismatch",
+      "anchors": [
+        {
+          "node": "20",
+          "class_type": "KSampler",
+          "pos": "core A + core B",
+          "neg": "join A join B"
+        },
+        {
+          "node": "21",
+          "class_type": "KSampler",
+          "pos": "was A, was B, was C",
+          "neg": "jps A jps B"
+        }
+      ]
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

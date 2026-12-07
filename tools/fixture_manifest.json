@@ -1,0 +1,231 @@
+{
+  "fixtures": [
+    {
+      "case_id": "novelai-description-with-uc",
+      "dir": "novelai",
+      "note": "実画像の PNG テキストチャンク（Software/Source/Comment/Title/Description）をそのまま使う。pos は Description 本文、neg は Comment JSON の uc。",
+      "origin": "real: /mnt/e/pixiv_ai/[POKI (118145342)] 250930 Kanna Kamui(80p) (AI Generated)/01_20250930_184959.png（2026-12-07 採取）",
+      "dump": "/tmp/pick_flat.jsonl",
+      "path": "/mnt/e/pixiv_ai/[POKI (118145342)] 250930 Kanna Kamui(80p) (AI Generated)/01_20250930_184959.png",
+      "records": null
+    },
+    {
+      "case_id": "a1111-parameters-split",
+      "dir": "a1111",
+      "note": "実画像の PNG parameters チャンク。Negative prompt: 行と Steps: 行を含む。",
+      "origin": "real: /mnt/e/pixiv_ai/AI練習帖 (62025033) pixiv/130283596_p0 - レイチェル =アルカード　営み.png（2026-12-07 採取）",
+      "dump": "/tmp/pick_flat.jsonl",
+      "path": "/mnt/e/pixiv_ai/AI練習帖 (62025033) pixiv/130283596_p0 - レイチェル =アルカード　営み.png",
+      "records": [
+        "parameters"
+      ]
+    },
+    {
+      "case_id": "invokeai-metadata",
+      "dir": "invokeai",
+      "note": "実物の InvokeAI 画像（公開サンプル）から取り出した invokeai_metadata チャンク本文。sdGalleryImporter の実物採取記録（tests/assets/provenance.md）と同じ本文。",
+      "origin": "real-chunk: https://isgenai.com/examples/guide-lab/invokeai-record.png の invokeai_metadata（sdGalleryImporter tests/assets/invokeai/metadata.json）",
+      "asset": "/mnt/c/github/sdGalleryImporter/tests/assets/invokeai/metadata.json",
+      "keyword": "invokeai_metadata",
+      "source": "PngText"
+    },
+    {
+      "case_id": "swarmui-image-params",
+      "dir": "swarmui",
+      "note": "SwarmUI 公式ドキュメントの Full Example。実画像から採取したものではない（ローカルに実物が無いため）。genuine な実サンプルは不足素材として報告する。",
+      "origin": "docs-example: SwarmUI docs/Image Metadata Format.md の Full Example（sdGalleryImporter tests/assets/swarmui/image_params.json）",
+      "asset": "/mnt/c/github/sdGalleryImporter/tests/assets/swarmui/image_params.json",
+      "keyword": "parameters",
+      "source": "PngText"
+    },
+    {
+      "case_id": "comfyui-prompt-ksampler-literal",
+      "dir": "comfyui",
+      "note": "実画像の prompt（API 形式）。KSampler 1個、pos/neg が文字列リテラルの CLIPTextEncode に直接つながる基本形。",
+      "origin": "real: /mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/144228847_p21 - 【リクエスト】リーリエ拘束中出しレ●プ.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/144228847_p21 - 【リクエスト】リーリエ拘束中出しレ●プ.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-prompt-efficiency-loader",
+      "dir": "comfyui",
+      "note": "実画像の prompt。KSampler (Efficient) → Efficient Loader（テキスト入力 positive/negative、出力スロット1/2）。表の ENCODER_PORTS 経路の実例。",
+      "origin": "real: /mnt/e/pixiv_ai/4/yshxsp (84360718) pixiv/141188608_p1 - Untitled.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/4/yshxsp (84360718) pixiv/141188608_p1 - Untitled.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-prompt-multi-anchor-agree",
+      "dir": "comfyui",
+      "note": "実画像の prompt。KSampler が複数（hires fix 系）で、全アンカーが同一の pos/neg ペアに解決する（§4.3 の採用側）。",
+      "origin": "real: /mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-prompt-multi-anchor-mismatch",
+      "dir": "comfyui",
+      "note": "実画像の prompt。KSamplerAdvanced が複数で、アンカーごとに pos/neg が一致しない（§4.3 の不一致側＝未抽出）。",
+      "origin": "real: /mnt/e/pixiv_ai/4/(-__-) (3900155) pixiv_/136461334_p80 - Pecorine.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/4/(-__-) (3900155) pixiv_/136461334_p80 - Pecorine.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-prompt-unconnected-text",
+      "dir": "comfyui",
+      "note": "実画像の prompt。pos/neg は取れるが、役割を決められないテキストノードが残る（§4.4 の unconnected_texts）。",
+      "origin": "real: /mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/147749229_p70 - かぐや様ヒロインズと・・・.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/147749229_p70 - かぐや様ヒロインズと・・・.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-prompt-samplercustom-cfgguider",
+      "dir": "comfyui",
+      "note": "実画像の prompt。SamplerCustomAdvanced → CFGGuider（公式 guider）経由で pos/neg を解決する（U-L4 の採用側）。",
+      "origin": "real: /mnt/e/ふたば/2025-11/1354453222/1758971789499.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/ふたば/2025-11/1354453222/1758971789499.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-prompt-text-concatenate",
+      "dir": "comfyui",
+      "note": "実画像の prompt。WAS の Text Concatenate（text_a..text_x）を経由する pos。",
+      "origin": "real: /mnt/e/pixiv_ai/!退避261017/貧乳スキー (114003) pixiv/139910195_p34 - またもやパンツテスト.png の prompt チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/!退避261017/貧乳スキー (114003) pixiv/139910195_p34 - またもやパンツテスト.png",
+      "records": [
+        "prompt"
+      ]
+    },
+    {
+      "case_id": "comfyui-workflow-ksampler",
+      "dir": "comfyui",
+      "note": "実画像の workflow（UI 形式）のみ。prompt を持たない画像を workflow 形式だけで解決する（REQ-L7・U-L3）。",
+      "origin": "real: /mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png の workflow チャンク（全文）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png",
+      "records": [
+        "workflow"
+      ]
+    },
+    {
+      "case_id": "comfyui-workflow-parameters-fallback",
+      "dir": "comfyui",
+      "note": "実画像の parameters＋workflow（prompt 無し）。workflow の pos は GoogleTranslateTextNode（実行時）で静的解決できず、parameters を A1111 形式として解釈する（REQ-L11）。workflow はアンカー経路を保って縮約した。",
+      "origin": "real: /mnt/e/ふたば/2025-11/1360626911/1761131453900.png の parameters / workflow チャンク（workflow は縮約）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/ふたば/2025-11/1360626911/1761131453900.png",
+      "records": [
+        "parameters",
+        "workflow"
+      ],
+      "reduce": [
+        "workflow"
+      ]
+    },
+    {
+      "case_id": "aimv-plain-clip-text-encode",
+      "dir": "comfyui",
+      "note": "aiMetaViewer の既存回帰フィクスチャ（plainClipTextEncodeMetadata）を取り込んだもの。テキストは同リポジトリの方針で合成的。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "plainClipTextEncodeMetadata"
+    },
+    {
+      "case_id": "aimv-jps-efficient-loader",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（jpsEfficientLoaderMetadata）の取り込み。アンカーは `KSampler //Inspire`（表に無い＝未裏取り）のため辿らず、同梱 parameters へフォールバックする。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "jpsEfficientLoaderMetadata"
+    },
+    {
+      "case_id": "aimv-efficient-loader-slot",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（efficientLoaderSlotMetadata）。Efficient Loader の positive/negative 入力から pos/neg を解決する。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "efficientLoaderSlotMetadata"
+    },
+    {
+      "case_id": "aimv-easy-loader-slot",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（easyLoaderSlotMetadata）。easy fullLoader の positive/negative 入力と出力スロット4/5。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "easyLoaderSlotMetadata"
+    },
+    {
+      "case_id": "aimv-unknown-loader-unlabelled",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（unknownLoaderMetadata）。表に無いローダーの中継は辿らず、両方のテキストを unconnected に残す。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "unknownLoaderMetadata"
+    },
+    {
+      "case_id": "aimv-wildcard-populated",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（wildcardMetadata）。Wildcard は populated_text（実際に符号化された本文）を採る。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "wildcardMetadata"
+    },
+    {
+      "case_id": "aimv-concat-shapes",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（concatMetadata）。KSampler 2個が別々の pos/neg を指すため、§4.3 の不一致規則で未抽出になる。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "concatMetadata"
+    },
+    {
+      "case_id": "aimv-structured-parameters",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（structuredParametersMetadata）。parameters が JSON（SwarmUI 形式）なので A1111 フォールバックは発火せず、SwarmUI 候補として採用する。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "structuredParametersMetadata"
+    },
+    {
+      "case_id": "aimv-sdprompt-reader-fallback",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（sdpromptReaderOnlyMetadata）。グラフは実行時読み取りで解決できないため parameters フォールバックが発火する。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "sdpromptReaderOnlyMetadata"
+    },
+    {
+      "case_id": "aimv-lora-carriers",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰フィクスチャ（loraMetadata）。プロンプトを持たず LoRA 情報だけのグラフは未抽出（unconnected も空）。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "aimv": "loraMetadata"
+    },
+    {
+      "case_id": "aimv-ltx-api-cfgguider",
+      "dir": "comfyui",
+      "note": "aiMetaViewer の LTX 回帰フィクスチャ（ltxApiGraph）。CFGGuider → LTXVConditioning → CLIPTextEncode を API 形式で辿る。",
+      "origin": "imported: aiMetaViewer tests/metadata/comfyui_ltx_graphs.test.cjs (ltxApiGraph)",
+      "ltx": "ltxApiGraph",
+      "kind": "prompt"
+    },
+    {
+      "case_id": "aimv-ltx-workflow",
+      "dir": "comfyui",
+      "note": "aiMetaViewer の LTX 回帰フィクスチャ（ltxWorkflowGraph）。同じ鎖を UI 形式（widgets_values＋links）で辿る。",
+      "origin": "imported: aiMetaViewer tests/metadata/comfyui_ltx_graphs.test.cjs (ltxWorkflowGraph)",
+      "ltx": "ltxWorkflowGraph",
+      "kind": "workflow"
+    }
+  ]
+}

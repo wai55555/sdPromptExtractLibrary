@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-prompt-ksampler-literal",
+  "note": "実画像の prompt（API 形式）。KSampler 1個、pos/neg が文字列リテラルの CLIPTextEncode に直接つながる基本形。",
+  "origin": "real: /mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/144228847_p21 - 【リクエスト】リーリエ拘束中出しレ●プ.png の prompt チャンク（全文）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CheckpointLoaderSimple\", \"inputs\": {\"ckpt_name\": \"waiIllustriousSDXL_v170.safetensors\"}}, \"2\": {\"class_type\": \"LoraLoader\", \"inputs\": {\"model\": [\"1\", 0], \"clip\": [\"1\", 1], \"lora_name\": \"asastte.safetensors\", \"strength_model\": 0.8, \"strength_clip\": 0.8}}, \"9\": {\"class_type\": \"LoraLoader\", \"inputs\": {\"model\": [\"2\", 0], \"clip\": [\"2\", 1], \"lora_name\": \"mosaic_censor_v2.safetensors\", \"strength_model\": 1.0, \"strength_clip\": 1.0}}, \"3\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"clip\": [\"9\", 1], \"text\": \"asastte, lillie (pokemon), 1girl, very long hair, blonde hair, green eyes, ahoge, small breasts, hair between eyes, 1boy, faceless male, hetero, sex, vaginal, missionary, deep insertion, on back, handcuffed, wrists bound, hands above head, restrained, nude, small breasts, tears, shaded face, eyes wide, mouth open, breathing heavily, sweat, motion lines, speed lines, bedroom, on bed, white sheets, indoors, nightstand, lamp, cool color palette, neutral white balance, daylight, balanced lighting, masterpiece, best quality, absurdres, ultra detailed, anime screencap\"}}, \"4\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"clip\": [\"9\", 1], \"text\": \"lowres, worst quality, bad quality, low quality, bad proportions, logo, text, bad hands, extra fingers, extra digits, jpeg artifacts, fewer, missing, displeasing, chromatic aberration, signature, artistic error, username, abstract, mutated hands, missing arms, extra_legs, missing hand, missing fingers, missing legs, pubic hair, speech bubble, text on clothing, large breasts, medium breasts, huge breasts, smile, happy, smiling, cheerful, joy, blush of pleasure, pleased, hat, beret, white hat, sun hat, headwear, cap, bow on head, warm colors, sepia, orange tone, yellow tint, warm lighting, golden hour, amber lighting\"}}, \"5\": {\"class_type\": \"EmptyLatentImage\", \"inputs\": {\"width\": 1024, \"height\": 1280, \"batch_size\": 1}}, \"6\": {\"class_type\": \"KSampler\", \"inputs\": {\"model\": [\"9\", 0], \"positive\": [\"3\", 0], \"negative\": [\"4\", 0], \"latent_image\": [\"5\", 0], \"seed\": 151835, \"control_after_generate\": \"randomize\", \"steps\": 30, \"cfg\": 7.0, \"sampler_name\": \"euler_ancestral\", \"scheduler\": \"normal\", \"denoise\": 1.0}}, \"7\": {\"class_type\": \"VAEDecode\", \"inputs\": {\"samples\": [\"6\", 0], \"vae\": [\"1\", 2]}}, \"8\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"7\", 0], \"filename_prefix\": \"lillie_story_p32_pre_cum\"}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "asastte, lillie (pokemon), 1girl, very long hair, blonde hair, green eyes, ahoge, small breasts, hair between eyes, 1boy, faceless male, hetero, sex, vaginal, missionary, deep insertion, on back, handcuffed, wrists bound, hands above head, restrained, nude, small breasts, tears, shaded face, eyes wide, mouth open, breathing heavily, sweat, motion lines, speed lines, bedroom, on bed, white sheets, indoors, nightstand, lamp, cool color palette, neutral white balance, daylight, balanced lighting, masterpiece, best quality, absurdres, ultra detailed, anime screencap",
+    "neg": "lowres, worst quality, bad quality, low quality, bad proportions, logo, text, bad hands, extra fingers, extra digits, jpeg artifacts, fewer, missing, displeasing, chromatic aberration, signature, artistic error, username, abstract, mutated hands, missing arms, extra_legs, missing hand, missing fingers, missing legs, pubic hair, speech bubble, text on clothing, large breasts, medium breasts, huge breasts, smile, happy, smiling, cheerful, joy, blush of pleasure, pleased, hat, beret, white hat, sun hat, headwear, cap, bow on head, warm colors, sepia, orange tone, yellow tint, warm lighting, golden hour, amber lighting",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}
