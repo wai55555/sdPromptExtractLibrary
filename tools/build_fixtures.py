@@ -28,7 +28,7 @@ from prompt_extract.extract import extract_dict  # noqa: E402
 from prompt_extract.records import Record  # noqa: E402
 
 MANIFEST = Path(__file__).resolve().parent / "fixture_manifest.json"
-DUMPS = [Path("/tmp/cand2.jsonl"), Path("/tmp/pick_flat.jsonl")]
+DUMPS = [Path("/tmp/cand2.jsonl"), Path("/tmp/pick_flat.jsonl"), Path("/tmp/dl_hits.jsonl")]
 AIMV_FIXTURES = Path("/tmp/aimv_fixtures.json")
 LTX_FIXTURES = Path("/tmp/ltx_graphs.json")
 

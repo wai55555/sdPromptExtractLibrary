@@ -23,20 +23,24 @@
     {
       "case_id": "invokeai-metadata",
       "dir": "invokeai",
-      "note": "実物の InvokeAI 画像（公開サンプル）から取り出した invokeai_metadata チャンク本文。sdGalleryImporter の実物採取記録（tests/assets/provenance.md）と同じ本文。",
-      "origin": "real-chunk: https://isgenai.com/examples/guide-lab/invokeai-record.png の invokeai_metadata（sdGalleryImporter tests/assets/invokeai/metadata.json）",
-      "asset": "/mnt/c/github/sdGalleryImporter/tests/assets/invokeai/metadata.json",
-      "keyword": "invokeai_metadata",
-      "source": "PngText"
+      "note": "実画像の invokeai_metadata チャンク。pos は positive_prompt、neg は negative_prompt。",
+      "origin": "real: /mnt/e/download/sankaku/loli_ballerina/260106_0408_ 29fav 30score_juvenile_on_juvenile loli selfcest yuri athletic_leotard 9PMww4NAWMB.png の invokeai_metadata チャンク（全文、2026-12-07 採取）",
+      "dump": "/tmp/dl_hits.jsonl",
+      "path": "/mnt/e/download/sankaku/loli_ballerina/260106_0408_ 29fav 30score_juvenile_on_juvenile loli selfcest yuri athletic_leotard 9PMww4NAWMB.png",
+      "records": [
+        "invokeai_metadata"
+      ]
     },
     {
       "case_id": "swarmui-image-params",
       "dir": "swarmui",
-      "note": "SwarmUI 公式ドキュメントの Full Example。実画像から採取したものではない（ローカルに実物が無いため）。genuine な実サンプルは不足素材として報告する。",
-      "origin": "docs-example: SwarmUI docs/Image Metadata Format.md の Full Example（sdGalleryImporter tests/assets/swarmui/image_params.json）",
-      "asset": "/mnt/c/github/sdGalleryImporter/tests/assets/swarmui/image_params.json",
-      "keyword": "parameters",
-      "source": "PngText"
+      "note": "実画像の parameters チャンク（中身は sui_image_params の JSON）。pos は prompt、neg は negativeprompt。",
+      "origin": "real: /mnt/e/download/sankaku/blindfold_loli_1girl/260921_0550_ 54fav 49score_original bdsm hetero loli barefoot Xbay6zq8BrG.png の parameters チャンク（全文、2026-12-07 採取）",
+      "dump": "/tmp/dl_hits.jsonl",
+      "path": "/mnt/e/download/sankaku/blindfold_loli_1girl/260921_0550_ 54fav 49score_original bdsm hetero loli barefoot Xbay6zq8BrG.png",
+      "records": [
+        "parameters"
+      ]
     },
     {
       "case_id": "comfyui-prompt-ksampler-literal",

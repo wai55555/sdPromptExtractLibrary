@@ -11,12 +11,13 @@
 
 | 項目 | 結果 |
 |---|---|
-| 走査した実画像（サンプリング） | E: 配下の PNG 13,893 枚（層化抽出） |
-| レコード全文を採取した実画像 | 919 枚（ComfyUI 候補 558 枚＋フラット形式・その他） |
+| 走査した実画像（レコード列挙） | E: 配下の PNG 13,893 枚（層化抽出） |
+| 走査した実画像（PNG 先頭 4KB のキー走査） | E: 配下の PNG 47,846 枚（`download` 配下の全 PNG） |
+| レコード全文を採取した実画像 | 919 枚（ComfyUI 候補 558 枚＋フラット形式・その他）＋鍵走査のヒット 59 枚 |
 | フィクスチャ件数 | 26 件（`fixtures/` の JSON。NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 22） |
-| 生成元の実物 | NovelAI ○／A1111 ○／InvokeAI ○（公開実物チャンク）／**SwarmUI ×（ローカルに実物なし）** |
+| 生成元の実物 | NovelAI ○／A1111 ○／SwarmUI ○（実画像 57 枚）／InvokeAI ○（実画像 2 枚） |
 | ComfyUI の必須ケース | prompt 形式 ○／workflow 形式のみ ○／parameters フォールバック ○／複数アンカー一致 ○／不一致 ○／未接続テキスト ○／SamplerCustom＋公式 guider ○ |
-| 不足素材 | SwarmUI の実画像、impoter が出した txt サイドカー（ローカルに 1 つも無い）、`KSampler //Inspire` 等の未裏取りカスタムノード |
+| 不足素材 | importer が出した txt サイドカー（ローカルに 1 つも無い）、`KSampler //Inspire` 等の未裏取りカスタムノード |
 | semantics_version 初版 | **0.1.0**（`src/prompt_extract/version.py` と本書） |
 
 ## 1. 採取方法（再現手順）
@@ -25,6 +26,9 @@
    fast_meta（`/mnt/c/github/checkImageMetadata`、v2.3.0）のライブラリ API で列挙した。
    列挙は作業用の一時ツール（`/tmp/metadump`、リポジトリ外）で行い、リポジトリには
    入れていない。
+   さらに `E:\download\` 配下の PNG 47,846 枚を先頭 4KB のキー走査にかけ、
+   `sui_image_params` / `invokeai_metadata` / `sd-metadata` を持つ画像を探した
+   （ヒット 59 枚＝SwarmUI 57・InvokeAI 2）。
 2. 生成元の候補がある画像（`prompt` / `workflow` / `parameters` / `Comment` /
    `UserComment` 等）919 枚についてレコード全文を採取し、本ライブラリの
    `extract()` に通してケースの有無を数えた。
@@ -46,8 +50,8 @@
 |---|---|---|---|---|
 | NovelAI | Description ＋ Comment(uc) | ○ | 62 枚（全文採取分）／Comment 2,008 枚（抽出分） | `fixtures/novelai/novelai-description-with-uc.json` |
 | A1111 | parameters の分割（Negative prompt / Steps） | ○ | 297 枚／1,713 枚 | `fixtures/a1111/a1111-parameters-split.json` |
-| SwarmUI | `sui_image_params` | × | 0 枚／0 枚 | `fixtures/swarmui/swarmui-image-params.json`（公式ドキュメントの例。実物ではない） |
-| InvokeAI | `invokeai_metadata` | △ | ローカル 0 枚。公開実物チャンクを使用 | `fixtures/invokeai/invokeai-metadata.json` |
+| SwarmUI | `sui_image_params` | ○ | 57 枚（`E:\download\sankaku\` 配下）／層化抽出では 0 枚 | `fixtures/swarmui/swarmui-image-params.json` |
+| InvokeAI | `invokeai_metadata` | ○ | 2 枚（`E:\download\sankaku\loli_ballerina\`）／層化抽出では 0 枚 | `fixtures/invokeai/invokeai-metadata.json` |
 | ComfyUI | prompt（API 形式）で pos/neg が取れる | ○ | 329 枚／— | `comfyui-prompt-ksampler-literal.json` ほか |
 | ComfyUI | prompt で取れない（未抽出） | ○ | 229 枚／— | `aimv-unknown-loader-unlabelled.json` ほか |
 | ComfyUI | workflow 形式のみ（prompt 無し） | ○ | 2 枚／2 枚 | `comfyui-workflow-ksampler.json` |
@@ -78,8 +82,8 @@
 | `comfyui-prompt-text-concatenate` | `E:\pixiv_ai\!退避261017\貧乳スキー (114003) pixiv\139910195_p34 - またもやパンツテスト.png` |
 | `comfyui-workflow-ksampler` | `E:\pixiv_ai\4\ノゾミ (25869724) pixiv\145378859_p4 - テイルレッド.png`（workflow チャンク） |
 | `comfyui-workflow-parameters-fallback` | `E:\ふたば\2025-11\1360626911\1761131453900.png`（parameters ＋ workflow、workflow は縮約） |
-| `invokeai-metadata` | `https://isgenai.com/examples/guide-lab/invokeai-record.png` の `invokeai_metadata`（sdGalleryImporter `tests/assets/invokeai/metadata.json` と同じ本文） |
-| `swarmui-image-params` | SwarmUI 公式ドキュメント `docs/Image Metadata Format.md` の Full Example（実ファイル由来ではない） |
+| `invokeai-metadata` | `E:\download\sankaku\loli_ballerina\260106_0408_ 29fav 30score_juvenile_on_juvenile loli selfcest yuri athletic_leotard 9PMww4NAWMB.png` の `invokeai_metadata` |
+| `swarmui-image-params` | `E:\download\sankaku\blindfold_loli_1girl\260921_0550_ 54fav 49score_original bdsm hetero loli barefoot Xbay6zq8BrG.png` の `parameters`（中身は `sui_image_params`） |
 | `aimv-*` | aiMetaViewer `tests/metadata/fixtures/comfyui_prompt_fixtures.cjs` と `tests/metadata/comfyui_ltx_graphs.test.cjs` |
 
 実画像そのものはリポジトリに入れていない。入れたのはメタデータのレコード本文と、
@@ -87,22 +91,18 @@
 
 ## 4. 不足素材（推測で埋めていないもの）
 
-1. **SwarmUI の実画像**：ローカルの 13,893 枚には `sui_image_params` を持つ画像が
-   1 枚も無かった。フィクスチャは公式ドキュメントの例で経路だけを固定してある。
-   実物が手に入った時点で `fixtures/swarmui/` を差し替える。
-2. **importer が出した txt サイドカー**：`*_metadata.txt` を含め、ローカルに
+1. **importer が出した txt サイドカー**：`*_metadata.txt` を含め、ローカルに
    1 つも存在しなかった（importer 未実行の環境）。そのためフラット形式の
    レコードは、txt サイドカーと同じ内容を持つ **実画像のレコードを fast_meta で
    直接列挙**して作った。txt → レコード群の復元（利用側の仕事）は本ライブラリの
    範囲外なので、フィクスチャの入力は「レコード群」の形で持っている。
-3. **InvokeAI のローカル実画像**：ローカルには無し。公開実物チャンク（上表）で代用。
-4. **SamplerCustom＋BasicGuider の実画像**：0 枚。表とコードは対応済みだが、
+2. **SamplerCustom＋BasicGuider の実画像**：0 枚。表とコードは対応済みだが、
    実物フィクスチャは未作成。
-5. **`KSampler //Inspire` / `KSampler Adv. (Efficient)` など未裏取りのカスタムノード**：
+3. **`KSampler //Inspire` / `KSampler Adv. (Efficient)` など未裏取りのカスタムノード**：
    実サンプルで `class_type` を確認できていないものは表に入れていない。該当する
    グラフは未抽出になり、`parameters` があればフォールバックする
    （`aimv-jps-efficient-loader.json` がその例）。
-6. **仕様 §10 が参照する `prompt-extract-library-phase0-inventory.md`**：この
+4. **仕様 §10 が参照する `prompt-extract-library-phase0-inventory.md`**：この
    ワークスペースには存在しなかった（Muse 側の資産）。本書が Phase 0 の棚卸しの
    正本を兼ねる。
 
