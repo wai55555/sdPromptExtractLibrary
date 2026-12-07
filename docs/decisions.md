@@ -198,8 +198,10 @@ U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** と�
   `aimv-zeroed-combine-branch`（未解決入力）。
 - **U-L7（決定）**: 複数フィールドエンコーダは D-3 の規則（1 つだけ／全部同一の
   ときだけ採用、異なれば未抽出＋`unconnected_texts`）を仕様として確定。実装変更なし。
-- **U-L8（決定）**: InvokeAI 旧 `sd-metadata` は今回対象外。importer 仕様側で
-  キー構成が確定したら追随する（現状は生成元判定もしない）。
+- **U-L8（決定）**: InvokeAI 旧 `sd-metadata` は今回対象外。実装は現状のまま
+  維持する（`sd-metadata` レコードは振り分けに使わず、生成元としても判定しない。
+  他に候補が無ければ `source=unknown`）。importer 仕様側でキー構成が確定したら
+  追随する。
 - **U-L9（決定）**: `provenance` は dict（`kind`／`reason`／`anchors`）を正とする。
   実装は D-1 のまま。
 
