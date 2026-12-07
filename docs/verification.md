@@ -26,6 +26,10 @@ importer は取り込み時に `pages.prompt_hash`（`SHA-256(pos || "\x00" || n
 ## 1. フラット形式：sdStoryTriage の `triage.extract`（importer §6 の実装）との一致
 
 `triage.extract.analyze` は importer 仕様 §6.1〜§6.3 の Python 実装である。
+
+注意: `sdStoryTriage` は本作業と並行して別プロセスが編集中のため、下表の数値は
+本検証を実行した時点のスナップショットである（本リポジトリ側の判断材料としては
+§0 の `prompt_hash` 全数一致のほうが強い）。
 フラット形式（NovelAI / A1111 / SwarmUI / InvokeAI）は同じ規範なので、結果が
 一致するはずである。
 
