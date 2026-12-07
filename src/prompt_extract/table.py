@@ -70,6 +70,13 @@ def _row(*args, **kwargs) -> NodeSpec:
     return NodeSpec(*args, **kwargs)
 
 
+# 仕様 §4.2 の「シンク／スケジュール等の終端の扱い」は、表に行を置かないことで
+# 表現する。``SaveImage`` / ``PreviewImage``（シンク）や ``BasicScheduler`` /
+# ``KSamplerSelect`` / ``RandomNoise``（スケジュール・ノイズ）は CONDITIONING の
+# 経路に現れず、テキストも出さない。表に無いノードは辿らず未解決にするので、
+# これらが pos/neg として読まれることはない（推測しない）。行を足すのは
+# 「終端なのに辿りを止めてはいけない」実例が出たときに行う。
+
 #: 表本体。``class_type`` は実コード／実プロンプトで裏取りした文字列のみ。
 TABLE: dict[str, NodeSpec] = {}
 

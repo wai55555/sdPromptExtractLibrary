@@ -88,6 +88,14 @@ WAS の `Text Concatenate` には `clean_whitespace` があるが、REQ-L3（正
 ノードは辿りを止め、未抽出として返す（REQ-L10）。追加は「実コードの
 `NODE_CLASS_MAPPINGS` か実プロンプトでの裏取り」が取れてから行う（§4.2）。
 
+## D-8b. シンク／スケジュール等の終端は表に行を置かない
+
+仕様 §4.2 の分類「シンク／スケジュール等の終端の扱い」は、`SaveImage` /
+`PreviewImage` / `BasicScheduler` / `KSamplerSelect` / `RandomNoise` などの行を
+**置かない**ことで表現する。これらは CONDITIONING の経路に現れずテキストも
+出さないため、表に無いノード＝辿らない（未解決）で正しく止まる。行を足すのは
+「終端なのに辿りを止めてはいけない」実例が出たときに限る。
+
 ## D-9. `source` は「pos を採った生成元」、採れなければ「判定できた最上位」
 
 - pos を採った候補の生成元を `source` にする（優先順位は importer §6.1）。
