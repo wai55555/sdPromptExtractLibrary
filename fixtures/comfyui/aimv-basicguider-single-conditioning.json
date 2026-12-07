@@ -1,0 +1,25 @@
+{
+  "case_id": "aimv-basicguider-single-conditioning",
+  "note": "aiMetaViewer 回帰テスト（comfyui_graph_anchors.test.cjs）の BasicGuider 形を取り込んだもの。SamplerCustomAdvanced → BasicGuider（conditioning 1本）→ CLIPTextEncode で、conditioning は pos として扱う（U-L4）。",
+  "origin": "imported: aiMetaViewer tests/metadata/comfyui_graph_anchors.test.cjs（carrierThroughBasicGuider）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"clip positive\"}}, \"2\": {\"class_type\": \"BasicGuider\", \"inputs\": {\"conditioning\": [\"1\", 0]}}, \"3\": {\"class_type\": \"SamplerCustomAdvanced\", \"inputs\": {\"guider\": [\"2\", 0]}}, \"4\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"3\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "clip positive",
+    "neg": "",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

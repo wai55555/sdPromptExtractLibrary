@@ -212,6 +212,50 @@
       "aimv": "loraMetadata"
     },
     {
+      "case_id": "aimv-basicguider-single-conditioning",
+      "dir": "comfyui",
+      "note": "aiMetaViewer 回帰テスト（comfyui_graph_anchors.test.cjs）の BasicGuider 形を取り込んだもの。SamplerCustomAdvanced → BasicGuider（conditioning 1本）→ CLIPTextEncode で、conditioning は pos として扱う（U-L4）。",
+      "origin": "imported: aiMetaViewer tests/metadata/comfyui_graph_anchors.test.cjs（carrierThroughBasicGuider）",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "clip positive"
+            }
+          },
+          "2": {
+            "class_type": "BasicGuider",
+            "inputs": {
+              "conditioning": [
+                "1",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+              "guider": [
+                "2",
+                0
+              ]
+            }
+          },
+          "4": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "3",
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
       "case_id": "aimv-ltx-api-cfgguider",
       "dir": "comfyui",
       "note": "aiMetaViewer の LTX 回帰フィクスチャ（ltxApiGraph）。CFGGuider → LTXVConditioning → CLIPTextEncode を API 形式で辿る。",

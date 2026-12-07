@@ -59,6 +59,7 @@ class FixtureConformanceTest(unittest.TestCase):
             "comfyui-prompt-multi-anchor-mismatch",
             "comfyui-prompt-unconnected-text",
             "comfyui-prompt-samplercustom-cfgguider",
+            "aimv-basicguider-single-conditioning",
             # aiMetaViewer の既存回帰フィクスチャ
             "aimv-plain-clip-text-encode",
             "aimv-ltx-api-cfgguider",

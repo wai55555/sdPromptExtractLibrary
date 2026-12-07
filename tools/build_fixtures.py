@@ -92,6 +92,12 @@ def _records_from_aimv(entry: dict) -> list[Record]:
     return out
 
 
+def _records_from_graph(entry: dict) -> list[Record]:
+    graph = entry["graph"]
+    return [Record(source="PngText", keyword=graph["kind"],
+                   body=json.dumps(graph["body"], ensure_ascii=False))]
+
+
 def _records_from_ltx(entry: dict) -> list[Record]:
     data = json.loads(LTX_FIXTURES.read_text(encoding="utf-8"))
     body = json.dumps(data[entry["ltx"]], ensure_ascii=False)
@@ -190,6 +196,8 @@ def build(entry: dict, index: dict[str, dict]) -> dict:
         records = _records_from_aimv(entry)
     elif "ltx" in entry:
         records = _records_from_ltx(entry)
+    elif "graph" in entry:
+        records = _records_from_graph(entry)
     else:
         raise SystemExit(f"no source for fixture {entry['case_id']}")
 

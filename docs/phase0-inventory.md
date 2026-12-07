@@ -13,7 +13,7 @@
 |---|---|
 | 走査した実画像（サンプリング） | E: 配下の PNG 13,893 枚（層化抽出） |
 | レコード全文を採取した実画像 | 919 枚（ComfyUI 候補 558 枚＋フラット形式・その他） |
-| フィクスチャ件数 | 25 件（`fixtures/` の JSON。NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 21） |
+| フィクスチャ件数 | 26 件（`fixtures/` の JSON。NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 22） |
 | 生成元の実物 | NovelAI ○／A1111 ○／InvokeAI ○（公開実物チャンク）／**SwarmUI ×（ローカルに実物なし）** |
 | ComfyUI の必須ケース | prompt 形式 ○／workflow 形式のみ ○／parameters フォールバック ○／複数アンカー一致 ○／不一致 ○／未接続テキスト ○／SamplerCustom＋公式 guider ○ |
 | 不足素材 | SwarmUI の実画像、impoter が出した txt サイドカー（ローカルに 1 つも無い）、`KSampler //Inspire` 等の未裏取りカスタムノード |
@@ -56,10 +56,10 @@
 | ComfyUI | 複数アンカー不一致 | ○ | 14 枚／— | `comfyui-prompt-multi-anchor-mismatch.json` |
 | ComfyUI | 未接続テキスト（pos/neg は取れる） | ○ | 33 枚／— | `comfyui-prompt-unconnected-text.json` |
 | ComfyUI | SamplerCustom＋公式 guider（CFGGuider） | ○ | 3 枚／— | `comfyui-prompt-samplercustom-cfgguider.json` |
-| ComfyUI | SamplerCustom＋BasicGuider | × | 0 枚 | 未作成（表には対応済み。実物が出たら追加） |
+| ComfyUI | SamplerCustom＋BasicGuider | △ | 実画像 0 枚 | `aimv-basicguider-single-conditioning.json`（aiMetaViewer 回帰テストの形。実画像は未取得） |
 | ComfyUI | WAS Text Concatenate 経由の pos | ○ | 複数／— | `comfyui-prompt-text-concatenate.json` |
 | ComfyUI | Efficiency Nodes（`KSampler (Efficient)`＋`Efficient Loader`） | ○ | 16〜22 枚 | `comfyui-prompt-efficiency-loader.json` |
-| aiMetaViewer | 既存回帰フィクスチャ（`tests/metadata/fixtures`） | ○ | 10 件を取り込み | `fixtures/comfyui/aimv-*.json`（12 件＝上記 10 件＋LTX 2 件） |
+| aiMetaViewer | 既存回帰フィクスチャ（`tests/metadata/`） | ○ | 11 件を取り込み | `fixtures/comfyui/aimv-*.json`（13 件＝上記 11 件＋LTX 2 件） |
 
 「—」は、そのケースを数えるために全文採取をしていない（抽出サンプルでのみ判定）。
 
@@ -122,7 +122,7 @@
 
 ```
 $ PYTHONPATH=src python3 -m prompt_extract conformance
-OK   25/25 fixtures passed (semantics_version=0.1.0)
+OK   26/26 fixtures passed (semantics_version=0.1.0)
 
 $ PYTHONPATH=src python3 -m unittest discover -s tests
 Ran 97 tests ... OK

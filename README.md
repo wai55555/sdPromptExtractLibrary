@@ -93,7 +93,7 @@ docs/
   decisions.md                     実装上の判断と未解決事項
   goal-package.md                  このリポジトリの作業指示（/goal 用パッケージ）
 fixtures/
-  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 25 件）
+  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 26 件）
 src/prompt_extract/
   records.py    レコード群（入力）
   flat.py       フラット形式の抽出と候補の振り分け
