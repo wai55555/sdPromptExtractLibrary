@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-prompt-conditioning-combine",
+  "note": "合成（実コーパスに ConditioningCombine がアンカーへ直結する実例が無いため、形だけ実物に合わせた最小グラフ）。両入力が同じ役割に解決できるので、入力順に連結して採用する（U-L6）。",
+  "origin": "synthetic: U-L6 の採用側を固定する最小グラフ（class_type と入力キーは実物と同じ）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"first part\"}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"second part\"}}, \"3\": {\"class_type\": \"ConditioningCombine\", \"inputs\": {\"conditioning_1\": [\"1\", 0], \"conditioning_2\": [\"2\", 0]}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"3\", 0], \"negative\": [\"3\", 0]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "first partsecond part",
+    "neg": "first partsecond part",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

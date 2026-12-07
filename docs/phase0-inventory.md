@@ -15,7 +15,7 @@
 | importer DB | `/mnt/c/tool/gallery-dl/story.db`（150 ギャラリー／35,631 ページ／2026-12-07 の 3 回取り込み） |
 | txt サイドカー | **35,631 個**（画像と 1:1。DB `galleries.root_path` と対応） |
 | 走査した実画像 | DB 35,631＋E: 層化抽出 13,893＋レコード全文 919＋キー走査 47,846＋268,373＋137,254 |
-| フィクスチャ件数 | **30 件**（NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 26） |
+| フィクスチャ件数 | **35 件**（NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 31） |
 | 生成元の実物 | NovelAI ○（7,593 ページ）／A1111 ○（25,396）／SwarmUI ○（実画像 60）／InvokeAI ○（実画像 2） |
 | ComfyUI の必須ケース | prompt ○／workflow のみ ○／parameters フォールバック ○／複数アンカー一致 ○・不一致 ○／未接続テキスト ○／SamplerCustom＋CFGGuider ○ |
 | 未解決の実物 | DB 内の SamplerCustom・guider（0）／BasicGuider の実画像（0）／DB 内の ImpactConcatConditionings（0）／DB 内の workflow のみ（0） |
@@ -71,7 +71,7 @@ v2.3.0 で行った（pos/neg の判定は本ライブラリ側）。レコー�
 | JPS 連結（Text Prompt／Text Concatenate (JPS)） | ○ | DB 1,451 ページ | `comfyui-prompt-ksampler-inspire.json`、`aimv-jps-efficient-loader.json` |
 | WAS Text Concatenate | ○ | DB 外（pixiv） | `comfyui-prompt-text-concatenate.json` |
 | 大きな workflow（>100KB） | ○ | DB 1,288 件（最大 426,426B）＋DB 外 890,948B | 縮約して `comfyui-workflow-parameters-fallback.json` に収録 |
-| ImpactConcatConditionings | ○（DB 外） | DB 内 0／DB 外 17 件 | 未収録（表の対象外＝未抽出。§4） |
+| 条件付けの結合（`ConditioningConcat`／`ImpactConcatConditionings`／`ConditioningCombine`） | ○（DB 外） | DB 内 0／DB 外 17 件（`ImpactConcat`） | `comfyui-prompt-conditioning-concat.json`、`comfyui-prompt-impact-concat.json`、`comfyui-prompt-conditioning-combine.json` ほか（U-L6） |
 | aiMetaViewer 既存回帰 | ○ | 10 縮約グラフ＋9 テストの inline グラフ | `fixtures/comfyui/aimv-*.json`（13 件） |
 
 ## 3. 実サンプルの採取元（フィクスチャごと）
@@ -95,6 +95,11 @@ v2.3.0 で行った（pos/neg の判定は本ライブラリ側）。レコー�
 | `comfyui-workflow-parameters-fallback` | `E:\ふたば\2025-11\1360626911\1761131453900.png` の parameters＋workflow（workflow は縮約） |
 | `swarmui-image-params` | `E:\download\sankaku\blindfold_loli_1girl\260921_0550_ 54fav 49score_original bdsm hetero loli barefoot Xbay6zq8BrG.png` の parameters |
 | `invokeai-metadata` | `E:\download\sankaku\loli_ballerina\260106_0408_ 29fav 30score_juvenile_on_juvenile loli selfcest yuri athletic_leotard 9PMww4NAWMB.png` の invokeai_metadata |
+| `comfyui-prompt-conditioning-concat` | `E:\pixiv_ai\1\Deo0409 Mk-II (111302501) pixiv\143978237_p2 - 櫻木真乃生誕祭.png` の prompt（アンカー 1 本の上流に縮約） |
+| `comfyui-prompt-impact-concat` | `E:\pixiv_ai\test\140075745_p46 - [R-18][お題箱品]高町なのは.png` の prompt（アンカー 1 本の上流に縮約） |
+| `comfyui-prompt-conditioning-combine` | 合成（U-L6 の採用側。実コーパスに Combine がアンカーへ直結する実例が無い） |
+| `comfyui-prompt-conditioning-combine-mixed-role` | 合成（U-L6 の拒否側。役割混在） |
+| `aimv-zeroed-combine-branch` | aiMetaViewer `tests/metadata/comfyui_parser_bounds.test.cjs`（未解決入力の Combine） |
 | `aimv-*` | aiMetaViewer `tests/metadata/fixtures/comfyui_prompt_fixtures.cjs` と `tests/metadata/*.test.cjs` の inline グラフ |
 
 実画像そのものはリポジトリに入れていない。入れたのはメタデータのレコード本文と、
@@ -152,7 +157,8 @@ v2.3.0 で行った（pos/neg の判定は本ライブラリ側）。レコー�
 - 未抽出の内訳: コアの KSampler を持たないページ 21、アンカーの本文が
   `ShowText`／未対応ノード経由で解決できないページ 506。
 - `ImpactConcatConditionings`・`ConditioningConcat`・`ConditioningCombine` は
-  役割を決められないため未抽出（REQ-L10）。
+  U-L6 の規則（両入力が同じ役割に解決できれば入力順に連結）で採用する。
+  DB コーパスには 0 件のため、この規則の実測は DB 外の縮約 2 件と合成 2 件で行う。
 
 ## 7. 検証コマンド
 

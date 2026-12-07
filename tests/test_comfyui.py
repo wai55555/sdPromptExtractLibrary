@@ -108,7 +108,19 @@ class ApiFormatTest(unittest.TestCase):
         self.assertEqual(result.provenance["reason"], "no_text")
         self.assertEqual(sorted(result.unconnected_texts), ["neg", "pos"])
 
-    def test_combine_node_does_not_decide_roles(self):
+    def test_conditioning_concat_joins_inputs_in_order(self):
+        # U-L6: 両入力が同じ役割に解決できれば、入力順に連結して採用する。
+        body = api_graph(**graph(
+            clip("7", "first"), clip("8", "second"),
+            ("9", {"class_type": "ConditioningConcat",
+                   "inputs": {"conditioning_to": ["7", 0], "conditioning_from": ["8", 0]}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "firstsecond")
+        self.assertEqual(result.neg, "firstsecond")
+
+    def test_conditioning_combine_adopts_same_role(self):
         body = api_graph(**graph(
             clip("7", "a"), clip("8", "b"),
             ("9", {"class_type": "ConditioningCombine",
@@ -116,8 +128,69 @@ class ApiFormatTest(unittest.TestCase):
             sampler("6", ["9", 0], ["9", 0]),
         ))
         result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "ab")
+        self.assertEqual(result.neg, "ab")
+
+    def test_conditioning_combine_rejects_mixed_roles(self):
+        # 片方が neg 側の出力（LTXVConditioning の slot 1）なら、pos として解決
+        # できないため未抽出（役割の混在）。
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("9", {"class_type": "LTXVConditioning",
+                   "inputs": {"positive": ["7", 0], "negative": ["8", 0]}}),
+            ("10", {"class_type": "ConditioningCombine",
+                    "inputs": {"conditioning_1": ["7", 0], "conditioning_2": ["9", 1]}}),
+            sampler("6", ["10", 0], ["10", 0]),
+        ))
+        result = extract(prompt_record(body))
         self.assertEqual(result.status, "unextracted")
-        self.assertEqual(sorted(result.unconnected_texts), ["a", "b"])
+        self.assertEqual(result.provenance["reason"], "no_text")
+
+    def test_conditioning_combine_with_unresolved_input_is_unextracted(self):
+        body = api_graph(**graph(
+            clip("7", "a"),
+            ("8", {"class_type": "Mystery Loader", "inputs": {}}),
+            ("9", {"class_type": "ConditioningCombine",
+                   "inputs": {"conditioning_1": ["7", 0], "conditioning_2": ["8", 0]}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+    def test_conditioning_combine_with_missing_input_is_unextracted(self):
+        # conditioning_1/2 は必須。片方欠けは未解決として扱う。
+        body = api_graph(**graph(
+            clip("7", "a"),
+            ("9", {"class_type": "ConditioningCombine",
+                   "inputs": {"conditioning_1": ["7", 0]}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+    def test_impact_concat_conditionings_joins_in_numeric_order(self):
+        body = api_graph(**graph(
+            clip("7", "one"), clip("8", "two"), clip("9", "three"),
+            ("10", {"class_type": "ImpactConcatConditionings",
+                    "inputs": {"conditioning2": ["8", 0], "conditioning10": ["9", 0],
+                               "conditioning1": ["7", 0]}}),
+            sampler("6", ["10", 0], ["10", 0]),
+        ))
+        result = extract(prompt_record(body))
+        # 番号順（1,2,10）に連結する（文字列順ではない）。
+        self.assertEqual(result.pos, "onetwothree")
+
+    def test_conditioning_average_stays_undecided(self):
+        # U-L6 の対象は Concat／ImpactConcat／Combine の 3 つだけ。
+        body = api_graph(**graph(
+            clip("7", "a"), clip("8", "b"),
+            ("9", {"class_type": "ConditioningAverage",
+                   "inputs": {"conditioning_to": ["7", 0], "conditioning_from": ["8", 0],
+                              "conditioning_to_strength": 0.5}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
 
     def test_relay_node_keeps_role(self):
         body = api_graph(**graph(

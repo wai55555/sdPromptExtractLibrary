@@ -32,7 +32,7 @@
 - `source`：判定した生成元（`novelai` / `comfyui` / `a1111` / `swarmui` / `invokeai` / `unknown` / `none` / `error` の別は importer §6.1 の決定規則に従う）
 - `pos` / `neg`：文字列。取れない場合は「未抽出」を状態で表し、空文字列と混同しない
 - `status`：`extracted`（pos が取れた）／`unextracted`（pos が取れない）。neg が無い場合は pos が取れていれば `extracted` とし、neg は空文字列（importer REQ-6.3）
-- `provenance`：どの候補・どの経路で取れたか（例：`comfyui.prompt` / `comfyui.workflow` / `comfyui.parameters_fallback` / `novelai.comment_uc`）。利用側がログ・表示で由来を出すために必須とする
+- `provenance`：どの候補・どの経路で取れたかを表す dict。`kind`（例：`comfyui.prompt` / `comfyui.workflow` / `comfyui.parameters_fallback` / `novelai.comment_uc`）を常に持ち、未抽出の理由は `reason`、複数アンカーがあるときはアンカーごとの解決結果を `anchors` に入れる（U-L9）。利用側がログ・表示で由来を出すために必須とする
 - `unconnected_texts`：役割（pos/neg）を決められなかったテキストノードの本文一覧。役割を推測で埋めた結果は返さない（§4.4）
 - `semantics_version`：抽出意味論の版（§8）。結果と一緒に必ず返す
 
@@ -142,6 +142,13 @@
 - **U-L5（決定済み 2026-12-07）**：フィクスチャ集は JSON 1件1ファイルとし、ファイル名をケース ID とする
 
 §9 の未決は 2026-12-07 に全件決定済み。残る着手前提は Phase 0 の実サンプル棚卸しのみ。
+
+### Phase 1 完了後の決定（2026-12-07、実装側 decisions.md の未解決事項への回答）
+
+- **U-L6**：条件付けの結合・加工ノード（`ConditioningConcat`／`ImpactConcatConditionings`／`ConditioningCombine`）は、両入力が同じ役割（pos 同士／neg 同士）に解決できる場合のみ、その役割で採用する。テキストは入力順に連結する。役割の混在や未解決の入力がある場合は未抽出とする（U-L2 の一致原則の延長）
+- **U-L7**：複数フィールドエンコーダ（`text_g`／`text_l` 等）は、非空の本文が1つだけ、または全部同一のときだけ採用する。異なる本文が複数ある場合は未抽出とし、本文は `unconnected_texts` に残す。連結による合成規則は置かない
+- **U-L8**：InvokeAI 旧 `sd-metadata` 形式は今回対象外とする。importer 仕様側でキー構成が確定したら追随する旨を明記する（現状は生成元判定のみ）
+- **U-L9**：出力の `provenance` は dict（`kind`／`reason`／`anchors` を持つ構造体）を正として確定する。§1.3 の例も dict 形に書き換える
 
 ## 10. フェーズ
 

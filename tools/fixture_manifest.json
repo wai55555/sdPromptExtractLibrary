@@ -338,6 +338,225 @@
           "prompt"
         ]
       }
+    },
+    {
+      "case_id": "comfyui-prompt-conditioning-concat",
+      "dir": "comfyui",
+      "note": "実画像の prompt を、1 本のアンカー（KSampler '400:398'）の上流だけに縮約したもの（100→12 ノード）。pos は ConditioningConcat の入れ子（conditioning_to → conditioning_from の順）で連結される。U-L6 の採用側。",
+      "origin": "real: /mnt/e/pixiv_ai/1/Deo0409 Mk-II (111302501) pixiv/143978237_p2 - 櫻木真乃生誕祭.png の prompt（アンカー 400:398 の上流に縮約）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/1/Deo0409 Mk-II (111302501) pixiv/143978237_p2 - 櫻木真乃生誕祭.png",
+      "records": [
+        "prompt"
+      ],
+      "reduce": [
+        "prompt"
+      ],
+      "reduce_anchor": "400:398"
+    },
+    {
+      "case_id": "comfyui-prompt-impact-concat",
+      "dir": "comfyui",
+      "note": "実画像の prompt を、1 本のアンカー（KSampler '9'）の上流だけに縮約したもの（109→10 ノード）。pos は ImpactConcatConditionings の conditioning1〜3 を番号順に連結する。U-L6 の採用側。",
+      "origin": "real: /mnt/e/pixiv_ai/test/140075745_p46 - [R-18][お題箱品]高町なのは.png の prompt（アンカー 9 の上流に縮約）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/test/140075745_p46 - [R-18][お題箱品]高町なのは.png",
+      "records": [
+        "prompt"
+      ],
+      "reduce": [
+        "prompt"
+      ],
+      "reduce_anchor": "9"
+    },
+    {
+      "case_id": "comfyui-prompt-conditioning-combine",
+      "dir": "comfyui",
+      "note": "合成（実コーパスに ConditioningCombine がアンカーへ直結する実例が無いため、形だけ実物に合わせた最小グラフ）。両入力が同じ役割に解決できるので、入力順に連結して採用する（U-L6）。",
+      "origin": "synthetic: U-L6 の採用側を固定する最小グラフ（class_type と入力キーは実物と同じ）",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "first part"
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "second part"
+            }
+          },
+          "3": {
+            "class_type": "ConditioningCombine",
+            "inputs": {
+              "conditioning_1": [
+                "1",
+                0
+              ],
+              "conditioning_2": [
+                "2",
+                0
+              ]
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "3",
+                0
+              ],
+              "negative": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-conditioning-combine-mixed-role",
+      "dir": "comfyui",
+      "note": "合成（役割混在の実例が無いため、LTXVConditioning の負側出力を Combine に混ぜた最小グラフ）。pos として解決できない入力が混ざるので未抽出（U-L6 の拒否側）。",
+      "origin": "synthetic: U-L6 の拒否側（役割の混在）を固定する最小グラフ",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "pos text"
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "neg text"
+            }
+          },
+          "3": {
+            "class_type": "LTXVConditioning",
+            "inputs": {
+              "positive": [
+                "1",
+                0
+              ],
+              "negative": [
+                "2",
+                0
+              ]
+            }
+          },
+          "4": {
+            "class_type": "ConditioningCombine",
+            "inputs": {
+              "conditioning_1": [
+                "1",
+                0
+              ],
+              "conditioning_2": [
+                "3",
+                1
+              ]
+            }
+          },
+          "5": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "4",
+                0
+              ],
+              "negative": [
+                "2",
+                0
+              ]
+            }
+          },
+          "6": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "5",
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "aimv-zeroed-combine-branch",
+      "dir": "comfyui",
+      "note": "aiMetaViewer の回帰テスト（comfyui_parser_bounds.test.cjs）の zeroed branch グラフ。Combine の片方が ConditioningZeroOut（未解決）なので、本仕様では未抽出（U-L6 の拒否側・未解決入力）。期待値は本仕様で付け直した。",
+      "origin": "imported: aiMetaViewer tests/metadata/comfyui_parser_bounds.test.cjs（zeroed branch のグラフ）",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "shared prompt"
+            }
+          },
+          "2": {
+            "class_type": "ConditioningZeroOut",
+            "inputs": {
+              "conditioning": [
+                "1",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "ConditioningCombine",
+            "inputs": {
+              "conditioning_1": [
+                "1",
+                0
+              ],
+              "conditioning_2": [
+                "2",
+                0
+              ]
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }

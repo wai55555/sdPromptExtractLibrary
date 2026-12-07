@@ -88,7 +88,22 @@ InvokeAI 2 を含む）を `extract()` に通した。
 | 抽出済みの `neg` の型 | 全件 `str`（未取得は `""`） |
 | 内訳 | a1111 298／comfyui 329／comfyui（未抽出）229／novelai 63／swarmui 57／invokeai 2／unknown 2 |
 
-## 4. まとめ
+## 4. 結合ノード（U-L6）の実例確認
+
+DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
+`ConditioningCombine` が **0 件**だったため、DB 外の実画像を縮約して確認した。
+
+| ケース | 元 | 確認内容 |
+|---|---|---|
+| ConditioningConcat（入れ子） | pixiv `143978237_p2`（アンカー 1 本に縮約、100→12 ノード） | pos 269 文字 = `conditioning_to` → `conditioning_from` の再帰連結と一致 |
+| ImpactConcatConditionings（3 入力） | pixiv `140075745_p46`（同、109→10 ノード） | pos = conditioning1→2→3 の連結と一致（番号順） |
+| 役割混在・未解決入力 | 合成（実例なし） | 未抽出になり、本文は `unconnected_texts` に残る |
+
+`KSampler.positive` が結合ノードを指す実ページは DB 外に 320（ImpactConcat）＋
+112（Concat）あるが、いずれも複数アンカー（17〜20 個）で全体としては
+`anchor_mismatch` になる。1 本に縮約したうえで規則を確認した。
+
+## 5. まとめ
 
 - フラット形式は規範（importer §6）と一致する。
 - ComfyUI の差は「本ライブラリのほうが広く辿る」「本ライブラリは推測しない」

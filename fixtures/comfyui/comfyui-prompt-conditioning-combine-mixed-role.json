@@ -1,0 +1,28 @@
+{
+  "case_id": "comfyui-prompt-conditioning-combine-mixed-role",
+  "note": "合成（役割混在の実例が無いため、LTXVConditioning の負側出力を Combine に混ぜた最小グラフ）。pos として解決できない入力が混ざるので未抽出（U-L6 の拒否側）。",
+  "origin": "synthetic: U-L6 の拒否側（役割の混在）を固定する最小グラフ",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"pos text\"}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"neg text\"}}, \"3\": {\"class_type\": \"LTXVConditioning\", \"inputs\": {\"positive\": [\"1\", 0], \"negative\": [\"2\", 0]}}, \"4\": {\"class_type\": \"ConditioningCombine\", \"inputs\": {\"conditioning_1\": [\"1\", 0], \"conditioning_2\": [\"3\", 1]}}, \"5\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"4\", 0], \"negative\": [\"2\", 0]}}, \"6\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"5\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [
+      "pos text"
+    ],
+    "semantics_version": "0.1.0"
+  }
+}

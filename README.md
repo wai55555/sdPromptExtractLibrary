@@ -73,7 +73,10 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 4. **アンカー**：`KSampler` / `KSamplerAdvanced` / `SamplerCustom` /
    `SamplerCustomAdvanced`（`guider` 経由）など。複数アンカーは全一致なら採用、
    不一致なら未抽出（§4.3）。
-5. **parameters フォールバック**：グラフから 1 件も取れない場合に限り、同梱の
+5. **条件付けの結合**（U-L6）：`ConditioningConcat` / `ImpactConcatConditionings` /
+   `ConditioningCombine` は、両入力が同じ役割に解決できたときだけ入力順に連結する。
+   混在・未解決があれば未抽出。
+6. **parameters フォールバック**：グラフから 1 件も取れない場合に限り、同梱の
    `parameters` を A1111 形式として解釈する（REQ-L11）。
 
 表への追加は「実コードの `NODE_CLASS_MAPPINGS` キー、または実プロンプトでの
@@ -101,7 +104,7 @@ docs/
   decisions.md                     実装上の判断と未解決事項
   goal-package.md                  このリポジトリの作業指示（/goal 用パッケージ）
 fixtures/
-  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 30 件）
+  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 35 件）
 src/prompt_extract/
   records.py    レコード群（入力）
   flat.py       フラット形式の抽出と候補の振り分け

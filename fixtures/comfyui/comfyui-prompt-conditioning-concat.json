@@ -1,0 +1,39 @@
+{
+  "case_id": "comfyui-prompt-conditioning-concat",
+  "note": "実画像の prompt を、1 本のアンカー（KSampler '400:398'）の上流だけに縮約したもの（100→12 ノード）。pos は ConditioningConcat の入れ子（conditioning_to → conditioning_from の順）で連結される。U-L6 の採用側。",
+  "origin": "real: /mnt/e/pixiv_ai/1/Deo0409 Mk-II (111302501) pixiv/143978237_p2 - 櫻木真乃生誕祭.png の prompt（アンカー 400:398 の上流に縮約）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"inputs\": {\"ckpt_name\": \"earth-no-IL_v_manga_00001_.safetensors\"}, \"class_type\": \"CheckpointLoaderSimple\", \"_meta\": {\"title\": \"Checkpoint加载器（简易）\"}}, \"3\": {\"inputs\": {\"text\": \"1girl, solo,\\n櫻木真乃, Sakuragi Mano, \\\\(the idolm@ster\\\\),\\nBREAK,\", \"clip\": [\"1\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"385\": {\"inputs\": {\"text\": \"nipples, pussy,\\nlogo, text, pubic hair, blue archive, futanari, old man, \\n(fused bodies:1.1), \\n(bad fingers:1.1), (missing fingers:1.1), (extra fingers:1.1), (fused fingers:1.1), \\n(bad hands:1.1),(extra hands:1.1), (mutated hands:1.1), (distortion hands:1.1), (ugly hands:1.1),\\n(bad legs:1.1),(extra legs:1.1), (mutated legs:1.1), (distortion legs:1.1), (ugly legs:1.1),\", \"clip\": [\"1\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"401\": {\"inputs\": {\"width\": 832, \"height\": 1024, \"batch_size\": 1}, \"class_type\": \"EmptyLatentImage\", \"_meta\": {\"title\": \"直立Latent\"}}, \"402\": {\"inputs\": {\"value\": 364822602669150}, \"class_type\": \"PrimitiveInt\", \"_meta\": {\"title\": \"整数\"}}, \"376:64\": {\"inputs\": {\"conditioning_to\": [\"376:63\", 0], \"conditioning_from\": [\"3\", 0]}, \"class_type\": \"ConditioningConcat\", \"_meta\": {\"title\": \"条件连接\"}}, \"376:63\": {\"inputs\": {\"text\": \"manga style,\", \"clip\": [\"1\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"394:392\": {\"inputs\": {\"conditioning_to\": [\"394:393\", 0], \"conditioning_from\": [\"376:64\", 0]}, \"class_type\": \"ConditioningConcat\", \"_meta\": {\"title\": \"条件连接\"}}, \"394:393\": {\"inputs\": {\"text\": \"nude, cream_on_breasts, cream_on_face, cream_on_body, cream_on_thighs, lying, (cake), cake on body, blush, blurry_background, bedsheet, :),\\nthighs, seductive appearance, seductive posture, hand up,\", \"clip\": [\"1\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"400:397\": {\"inputs\": {\"upscale_method\": \"nearest-exact\", \"scale_by\": 1.6, \"samples\": [\"400:399\", 0]}, \"class_type\": \"LatentUpscaleBy\", \"_meta\": {\"title\": \"缩放Latent（比例）\"}}, \"400:398\": {\"inputs\": {\"seed\": [\"402\", 0], \"steps\": 20, \"cfg\": 3.0, \"sampler_name\": \"uni_pc_bh2\", \"scheduler\": \"normal\", \"denoise\": 0.5, \"model\": [\"1\", 0], \"positive\": [\"394:392\", 0], \"negative\": [\"385\", 0], \"latent_image\": [\"400:397\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"放大K采样器\"}}, \"400:399\": {\"inputs\": {\"seed\": [\"402\", 0], \"steps\": 20, \"cfg\": 3.0, \"sampler_name\": \"uni_pc_bh2\", \"scheduler\": \"normal\", \"denoise\": 1.0, \"model\": [\"1\", 0], \"positive\": [\"394:392\", 0], \"negative\": [\"385\", 0], \"latent_image\": [\"401\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"K采样器\"}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "nude, cream_on_breasts, cream_on_face, cream_on_body, cream_on_thighs, lying, (cake), cake on body, blush, blurry_background, bedsheet, :),\nthighs, seductive appearance, seductive posture, hand up,manga style,1girl, solo,\n櫻木真乃, Sakuragi Mano, \\(the idolm@ster\\),\nBREAK,",
+    "neg": "nipples, pussy,\nlogo, text, pubic hair, blue archive, futanari, old man, \n(fused bodies:1.1), \n(bad fingers:1.1), (missing fingers:1.1), (extra fingers:1.1), (fused fingers:1.1), \n(bad hands:1.1),(extra hands:1.1), (mutated hands:1.1), (distortion hands:1.1), (ugly hands:1.1),\n(bad legs:1.1),(extra legs:1.1), (mutated legs:1.1), (distortion legs:1.1), (ugly legs:1.1),",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "anchors": [
+        {
+          "node": "400:398",
+          "class_type": "KSampler",
+          "pos": "nude, cream_on_breasts, cream_on_face, cream_on_body, cream_on_thighs, lying, (cake), cake on body, blush, blurry_background, bedsheet, :),\nthighs, seductive appearance, seductive posture, hand up,manga style,1girl, solo,\n櫻木真乃, Sakuragi Mano, \\(the idolm@ster\\),\nBREAK,",
+          "neg": "nipples, pussy,\nlogo, text, pubic hair, blue archive, futanari, old man, \n(fused bodies:1.1), \n(bad fingers:1.1), (missing fingers:1.1), (extra fingers:1.1), (fused fingers:1.1), \n(bad hands:1.1),(extra hands:1.1), (mutated hands:1.1), (distortion hands:1.1), (ugly hands:1.1),\n(bad legs:1.1),(extra legs:1.1), (mutated legs:1.1), (distortion legs:1.1), (ugly legs:1.1),"
+        },
+        {
+          "node": "400:399",
+          "class_type": "KSampler",
+          "pos": "nude, cream_on_breasts, cream_on_face, cream_on_body, cream_on_thighs, lying, (cake), cake on body, blush, blurry_background, bedsheet, :),\nthighs, seductive appearance, seductive posture, hand up,manga style,1girl, solo,\n櫻木真乃, Sakuragi Mano, \\(the idolm@ster\\),\nBREAK,",
+          "neg": "nipples, pussy,\nlogo, text, pubic hair, blue archive, futanari, old man, \n(fused bodies:1.1), \n(bad fingers:1.1), (missing fingers:1.1), (extra fingers:1.1), (fused fingers:1.1), \n(bad hands:1.1),(extra hands:1.1), (mutated hands:1.1), (distortion hands:1.1), (ugly hands:1.1),\n(bad legs:1.1),(extra legs:1.1), (mutated legs:1.1), (distortion legs:1.1), (ugly legs:1.1),"
+        }
+      ]
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

@@ -28,7 +28,8 @@ class TableIntegrityTest(unittest.TestCase):
         known = {
             table.ANCHOR, table.GUIDER, table.ENCODER, table.ENCODER_PORTS,
             table.ROLE_TEXT, table.TEXT, table.CONCAT, table.RELAY,
-            table.RELAY_PORTS, table.COMBINE, table.ZERO, table.DYNAMIC, table.EXTERNAL,
+            table.RELAY_PORTS, table.COMBINE, table.COMBINE_ROLES, table.ZERO,
+            table.DYNAMIC, table.EXTERNAL,
         }
         for class_type, spec in table.TABLE.items():
             self.assertIn(spec.kind, known, class_type)

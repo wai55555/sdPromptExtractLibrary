@@ -27,6 +27,7 @@ CONCAT = "concat"                # 連結・変換（決定的に計算できる
 RELAY = "relay"                  # 通過（単一 conditioning、役割を引き継ぐ）
 RELAY_PORTS = "relay_ports"      # 通過（pos/neg を明示、出力スロットに役割）
 COMBINE = "combine"              # 条件付けの結合・加工（役割が決まらない）
+COMBINE_ROLES = "combine_roles"  # 結合（両入力が同じ役割に解決できれば採用。U-L6）
 ZERO = "zero"                    # 条件付けを捨てる
 DYNAMIC = "dynamic"              # Wildcard／動的プロンプト（静的に決まる範囲のみ）
 EXTERNAL = "external"            # 外部・実行時由来（静的解決しない）
@@ -62,6 +63,8 @@ class NodeSpec:
     #: CONCAT の区切り指定フィールドと既定値。
     delimiter_field: str | None = None
     default_delimiter: str = ""
+    #: COMBINE_ROLES で「宣言した入力が全部そろっていること」を要求するか。
+    required_all: bool = False
     #: DYNAMIC で優先するフィールド（先頭ほど優先）。
     prefer: tuple[str, ...] = ()
 
@@ -281,10 +284,16 @@ for spec in (
 # 条件付けの結合・加工（役割が決まらない）
 # --------------------------------------------------------------------------
 for spec in (
-    _row("ConditioningCombine", COMBINE, "結合・加工", "core:nodes.py:ConditioningCombine（conditioning_1/2）"),
-    _row("ConditioningConcat", COMBINE, "結合・加工", "core:nodes.py:ConditioningConcat（conditioning_to/from）"),
+    _row("ConditioningCombine", COMBINE_ROLES, "結合・加工",
+         "core:nodes.py:ConditioningCombine（conditioning_1/2。real:数件）",
+         parts=("conditioning_1", "conditioning_2"), required_all=True),
+    _row("ConditioningConcat", COMBINE_ROLES, "結合・加工",
+         "core:nodes.py:ConditioningConcat（conditioning_to/from。real:数件）",
+         parts=("conditioning_to", "conditioning_from"), required_all=True),
+    _row("ImpactConcatConditionings", COMBINE_ROLES, "結合・加工",
+         "real:17（conditioning1..N。番号順）",
+         parts_pattern=r"^conditioning\d+$", parts_sort="numeric"),
     _row("ConditioningAverage", COMBINE, "結合・加工", "core:nodes.py:ConditioningAverage（conditioning_to/from）"),
-    _row("ImpactConcatConditionings", COMBINE, "結合・加工", "real:17（conditioning1..3）"),
     _row("ConditioningZeroOut", ZERO, "結合・加工", "core:nodes.py:ConditioningZeroOut"),
 ):
     _register(spec)

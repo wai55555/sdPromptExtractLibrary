@@ -1,0 +1,28 @@
+{
+  "case_id": "aimv-zeroed-combine-branch",
+  "note": "aiMetaViewer の回帰テスト（comfyui_parser_bounds.test.cjs）の zeroed branch グラフ。Combine の片方が ConditioningZeroOut（未解決）なので、本仕様では未抽出（U-L6 の拒否側・未解決入力）。期待値は本仕様で付け直した。",
+  "origin": "imported: aiMetaViewer tests/metadata/comfyui_parser_bounds.test.cjs（zeroed branch のグラフ）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"shared prompt\"}}, \"2\": {\"class_type\": \"ConditioningZeroOut\", \"inputs\": {\"conditioning\": [\"1\", 0]}}, \"3\": {\"class_type\": \"ConditioningCombine\", \"inputs\": {\"conditioning_1\": [\"1\", 0], \"conditioning_2\": [\"2\", 0]}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"3\", 0]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [
+      "shared prompt"
+    ],
+    "semantics_version": "0.1.0"
+  }
+}

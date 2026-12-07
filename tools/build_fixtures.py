@@ -68,7 +68,9 @@ def _records_from_dump(entry: dict, index: dict[str, dict]) -> list[Record]:
             continue
         body = item["body"]
         if item["keyword"] in reduce_kinds:
-            body = json.dumps(reduce_graph(item["keyword"], body), ensure_ascii=False)
+            body = json.dumps(
+                reduce_graph(item["keyword"], body, entry.get("reduce_anchor")),
+                ensure_ascii=False)
         out.append(Record(source=item["source"], keyword=item["keyword"], body=body))
     return out
 
@@ -180,11 +182,12 @@ def _api_graph(body: str) -> tuple[dict, dict | None]:
     return obj, None
 
 
-def _reachable_api(graph: dict) -> set[str]:
-    anchors = [nid for nid, node in graph.items()
-               if isinstance(node, dict)
-               and (spec := table.spec_of(node.get("class_type"))) is not None
-               and spec.kind == table.ANCHOR]
+def _reachable_api(graph: dict, anchors: list[str] | None = None) -> set[str]:
+    if anchors is None:
+        anchors = [nid for nid, node in graph.items()
+                   if isinstance(node, dict)
+                   and (spec := table.spec_of(node.get("class_type"))) is not None
+                   and spec.kind == table.ANCHOR]
     keep: set[str] = set()
     stack = list(anchors)
     while stack:
@@ -226,8 +229,8 @@ def _reachable_ui(obj: dict) -> tuple[set, set]:
     return keep, kept_links
 
 
-def reduce_graph(kind: str, body: str) -> dict | str:
-    """アンカーから上流に辿れるノードだけを残す。"""
+def reduce_graph(kind: str, body: str, anchor: str | None = None) -> dict | str:
+    """アンカーから上流に辿れるノードだけを残す（``anchor`` 指定時はその1本だけ）。"""
     obj = json.loads(body)
     if isinstance(obj.get("nodes"), list):
         keep, kept_links = _reachable_ui(obj)
@@ -238,7 +241,7 @@ def reduce_graph(kind: str, body: str) -> dict | str:
                             if isinstance(link, list) and link and link[0] in kept_links]
         return reduced
     graph, rest = _api_graph(body)
-    keep = _reachable_api(graph)
+    keep = _reachable_api(graph, [anchor] if anchor else None)
     reduced = {nid: node for nid, node in graph.items() if nid in keep}
     if rest is not None:
         return {**rest, "prompt": reduced}

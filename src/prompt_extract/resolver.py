@@ -98,6 +98,16 @@ class Resolver:
 
     # -- アンカーから1方向 ---------------------------------------------
     def _direction(self, node: dict, spec: table.NodeSpec, role: str) -> str | None:
+        # 役割が決まらなかった方向は、その試行で「消費」した印を巻き戻す。
+        # 未接続テキストは「役割を決められなかった本文」なので、失敗した試行の
+        # 途中で辿っただけのノードを消費済みにしてはいけない。
+        before = set(self.used)
+        text = self._direction_impl(node, spec, role)
+        if text is None:
+            self.used = before
+        return text
+
+    def _direction_impl(self, node: dict, spec: table.NodeSpec, role: str) -> str | None:
         inputs = node["inputs"]
         if spec.kind == table.ANCHOR and spec.guider:
             link = inputs.get(spec.guider)
@@ -173,6 +183,25 @@ class Resolver:
             if next_link is None:
                 return None
             return self._conditioning(next_link, role, depth + 1)
+
+        if kind == table.COMBINE_ROLES:
+            # U-L6: 両入力が同じ役割に解決できる場合のみ、入力順に連結して採用する。
+            # 役割の混在・未解決の入力があれば決めない（推測しない）。
+            names = self._parts(node, spec)
+            present = [name for name in names if node["inputs"].get(name) is not None]
+            if not present:
+                return None
+            if spec.required_all and len(present) != len(names):
+                return None
+            texts: list[str] = []
+            for name in names:
+                if node["inputs"].get(name) is None:
+                    continue
+                text = self._conditioning(node["inputs"][name], role, depth + 1)
+                if text is None:
+                    return None
+                texts.append(text)
+            return "".join(texts)
 
         if kind == table.RELAY_PORTS:
             if slot < 0 or slot >= len(spec.outputs):

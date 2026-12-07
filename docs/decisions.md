@@ -159,19 +159,55 @@ importer が未抽出にしたページを抽出してしまい `prompt_hash` �
 ## D-14. semantics_version の初版は `0.1.0` に固定する
 
 REQ-L14 は「抽出結果が変わる変更では版を上げる」としている。本リポジトリは
-まだ公開しておらず、Phase 1 の初版を確定する前の表拡張（D-8c・D-11・D-12）は
-初版に含める。したがって **初版は `0.1.0`** とし、公開後の変更では必ず版を上げる。
-初版に含まれる意味論は本書と `docs/phase0-inventory.md` §6 の実測で固定する。
+まだ公開しておらず、Phase 1 の初版を確定する前の変更（D-8c・D-11・D-12・D-15 の
+U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** とし、公開後の変更では
+必ず版を上げる。初版に含まれる意味論は本書と `docs/phase0-inventory.md` §6 の
+実測で固定する。今回の U-L6 追加も初版前の変更として `0.1.0` に含める
+（版を上げない理由: 未公開・利用側の照合実績がまだ無い・初版の意味論として
+仕様書 §9 の決定をそのまま反映しただけ）。
 
-## 未解決事項（仕様判断が要る）
+## D-15. 結合ノードの採用規則（U-L6 の実装）
 
-1. **条件付けの結合・加工の扱い**：`ConditioningConcat` /
-   `ImpactConcatConditionings` / `ConditioningCombine` を経由する pos は、
-   現状すべて未抽出になる（DB コーパス内は 0 件だが、pixiv の層化抽出では 17 件）。
-   「結合側を pos とみなす」等の規則を仕様に足すかどうかは未決。
-2. **複数フィールドエンコーダの合成**（D-3）：`text_g`/`text_l` を 1 本に
-   まとめる規則を仕様に置くか。
-3. **InvokeAI 旧 `sd-metadata` 形式**：importer §6.1 の表への追記待ち
-   （importer 仕様では Phase 3）。本ライブラリでも未実装。
-4. **`provenance` の形**（D-1）：利用側（triage／importer）が dict を受ける前提で
-   よいか。文字列が必要ならアダプタを用意する。
+`ConditioningConcat` / `ImpactConcatConditionings` / `ConditioningCombine` は、
+**入力ごとに同じ役割で解決を試し、全部解決できたときだけ**その役割の本文として
+入力順に連結する（区切り文字は入れない）。次の実装詳細を採る。
+
+- 入力順: `ConditioningConcat` は `conditioning_to` → `conditioning_from`、
+  `ConditioningCombine` は `conditioning_1` → `conditioning_2`、
+  `ImpactConcatConditionings` は `conditioning1..N` の**番号順**（文字列順ではない）。
+- `ConditioningConcat` / `ConditioningCombine` は入力が両方そろっていることを要求する
+  （コア定義で必須のため）。`ImpactConcatConditionings` は存在する入力を全部要求する。
+- 役割の混在は「相手側の役割でしか解決できない入力」として自然に失敗する
+  （例: `LTXVConditioning` の負側出力を pos 側の Combine に混ぜる）。
+- 未解決の入力が 1 つでもあれば未抽出。失敗した方向の試行で「消費」した印は
+  巻き戻し、本文は `unconnected_texts` に残す。
+- `ConditioningAverage` / `ConditioningMultiply` は U-L6 の対象外なので、従来どおり
+  役割を決めない（決定内容と異なる規則を足さない）。
+
+## 決定済み（旧・未解決事項）
+
+仕様書 §9「Phase 1 完了後の決定」で確定した。実装はこの決定に従う。
+
+- **U-L6（決定）**: 結合・加工ノード（`ConditioningConcat` /
+  `ImpactConcatConditionings` / `ConditioningCombine`）は、両入力が同じ役割に
+  解決できる場合のみ採用し、入力順に連結する。実装は D-15。
+  フィクスチャ: `comfyui-prompt-conditioning-concat`（実物・縮約）、
+  `comfyui-prompt-impact-concat`（実物・縮約）、
+  `comfyui-prompt-conditioning-combine`（合成）、
+  `comfyui-prompt-conditioning-combine-mixed-role`（合成・拒否側）、
+  `aimv-zeroed-combine-branch`（未解決入力）。
+- **U-L7（決定）**: 複数フィールドエンコーダは D-3 の規則（1 つだけ／全部同一の
+  ときだけ採用、異なれば未抽出＋`unconnected_texts`）を仕様として確定。実装変更なし。
+- **U-L8（決定）**: InvokeAI 旧 `sd-metadata` は今回対象外。importer 仕様側で
+  キー構成が確定したら追随する（現状は生成元判定もしない）。
+- **U-L9（決定）**: `provenance` は dict（`kind`／`reason`／`anchors`）を正とする。
+  実装は D-1 のまま。
+
+## 未解決事項（残り）
+
+1. **U-L6 の対象外ノード**（`ConditioningAverage` / `ConditioningMultiply` など）を
+   どう扱うか。今回は決定内容どおり対象外のまま（未抽出）。
+2. **InvokeAI 旧 `sd-metadata`**（U-L8 で対象外）: importer 仕様側のキー確定待ち。
+3. **実物での未検証**（U-L6）: DB コーパスには結合ノードが 0 件のため、
+   U-L6 の採用側は DB 外の実画像（縮約）と合成グラフで固定している。
+   実運用の分布に対する検証は未実施。
