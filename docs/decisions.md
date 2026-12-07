@@ -81,12 +81,12 @@ WAS の `Text Concatenate` には `clean_whitespace` があるが、REQ-L3（正
 `easy fullLoader` は実サンプルが無く、aiMetaViewer の表（スロット 4/5）を根拠に
 同じ扱いにした。根拠は表の `verified` に明記してある。
 
-## D-8. `needs` 系の未裏取りノードは表に入れない
+## D-8. 未裏取りのノードは表に入れない
 
-`KSampler //Inspire`、`KSampler Adv. (Efficient)`、カスタム guider など、
 実サンプルで `class_type` と役割を確認できていないものは表に入れない。表に無い
 ノードは辿りを止め、未抽出として返す（REQ-L10）。追加は「実コードの
 `NODE_CLASS_MAPPINGS` か実プロンプトでの裏取り」が取れてから行う（§4.2）。
+`KSampler Adv. (Efficient)` とカスタム guider は実物が 0 のため、いまは入れていない。
 
 ## D-8b. シンク／スケジュール等の終端は表に行を置かない
 
@@ -95,6 +95,22 @@ WAS の `Text Concatenate` には `clean_whitespace` があるが、REQ-L3（正
 **置かない**ことで表現する。これらは CONDITIONING の経路に現れずテキストも
 出さないため、表に無いノード＝辿らない（未解決）で正しく止まる。行を足すのは
 「終端なのに辿りを止めてはいけない」実例が出たときに限る。
+
+## D-8c. 実物で裏取りして表に追加したノード（Phase 1）
+
+棚卸し doc §2.3.1 の「表に無いが頻出するノード」のうち、実物で意味論を確認できた
+ものだけを追加した。根拠は DB コーパスの実プロンプト（同一の入力キー集合）である。
+
+| `class_type` | 追加した意味論 | 実物の根拠 |
+|---|---|---|
+| `KSampler //Inspire` | アンカー（`positive`／`negative`） | 1,109 ノード／1,022 ページで入力キーが同一 |
+| `CR Combine Prompt` | 連結（`part1`〜`part4`、区切りは `separator`） | 552 ページで全ページ同形。part は `DF_Text_Box` の `Text` に接続 |
+| `CR Text Concatenate` | 連結（`text1`／`text2`、区切りは `separator`） | 36 ページで同形 |
+| `WeiLinComfyUIPromptAllInOneNeg` | 純テキスト保持者（`negative`） | 552 ページで同形。役割は消費側（`Efficient Loader.negative`）が決める |
+
+これらと D-11・D-12 の修正により、DB コーパス 2,801 ページのうちグラフから
+抽出できるページが大きく増えた。最終値（1,020＋17 ページ）と内訳は
+`docs/phase0-inventory.md` §6 に実測値として残す。
 
 ## D-9. `source` は「pos を採った生成元」、採れなければ「判定できた最上位」
 
@@ -112,14 +128,47 @@ WAS の `Text Concatenate` には `clean_whitespace` があるが、REQ-L3（正
 importer §6.1 の総括「`prompt` キーがあれば comfyui」に従い、生成元の判定は
 本文の解析成否と独立に行う。壊れた JSON は辿らず未抽出（`reason: no_text`）。
 
+## D-11. 非標準 JSON 定数（NaN / Infinity）は拒否する
+
+ComfyUI の API 形式 `prompt` には、ウィジェットの評価結果が NaN のとき
+Python の `json.dumps` が書き出す bare `NaN` が現れる（実コーパスで 2,801 ページ中
+約 1,000 ページ）。importer は `serde_json` で解析するため、これを含む本文は
+「JSON として解析できない」扱いになる（importer 仕様 §6.4）。
+
+本ライブラリも `json.loads(..., parse_constant=...)` で拒否し、importer と同じ境界に
+合わせた。結果は `unextracted`（`reason=unparsable`）で、`parameters` があれば
+REQ-L11 のフォールバックが発火する。Python の既定（NaN を受理）に合わせると、
+importer が未抽出にしたページを抽出してしまい `prompt_hash` の比較が壊れる。
+
+## D-12. 空の `populated_text` と「全部空の連結」は確定した空文字列
+
+- `ImpactWildcardProcessor` などで `populated_text` が存在して空文字列なら、
+  「空として符号化された」という確定した事実なので `""` を返す（未解決にしない）。
+- 連結ノードのパーツがすべて空文字列だった場合も、`""` を返す（未解決にしない）。
+  パーツ自体が未解決（表に無いノード等）のときは、従来どおり連結結果を決めない。
+
+この区別がないと、実物で多用される「空の Wildcard を連結鎖に挟む」形
+（DB コーパスで多数）が未抽出になる。
+
+## D-13. `provenance.reason` に `unparsable` を追加
+
+`prompt`／`workflow` キーはあるが JSON として読めない場合、`kind` は
+`comfyui.prompt`、`reason` は `unparsable` とする。`no_text`（読めたが本文が
+取れない）と区別するため。
+
+## D-14. semantics_version の初版は `0.1.0` に固定する
+
+REQ-L14 は「抽出結果が変わる変更では版を上げる」としている。本リポジトリは
+まだ公開しておらず、Phase 1 の初版を確定する前の表拡張（D-8c・D-11・D-12）は
+初版に含める。したがって **初版は `0.1.0`** とし、公開後の変更では必ず版を上げる。
+初版に含まれる意味論は本書と `docs/phase0-inventory.md` §6 の実測で固定する。
+
 ## 未解決事項（仕様判断が要る）
 
 1. **条件付けの結合・加工の扱い**：`ConditioningConcat` /
    `ImpactConcatConditionings` / `ConditioningCombine` を経由する pos は、
-   現状すべて未抽出になる。実サンプルでは `KSampler.positive` の約 43%
-   （320/1,178 が `ImpactConcatConditionings`、112 が `ConditioningConcat`）が
-   この経路であり、取りこぼしが大きい。「結合側を pos とみなす」等の規則を
-   仕様に足すかどうかは未決。
+   現状すべて未抽出になる（DB コーパス内は 0 件だが、pixiv の層化抽出では 17 件）。
+   「結合側を pos とみなす」等の規則を仕様に足すかどうかは未決。
 2. **複数フィールドエンコーダの合成**（D-3）：`text_g`/`text_l` を 1 本に
    まとめる規則を仕様に置くか。
 3. **InvokeAI 旧 `sd-metadata` 形式**：importer §6.1 の表への追記待ち

@@ -16,6 +16,22 @@ from dataclasses import dataclass
 from . import table
 
 
+def _reject_constant(value):
+    """serde_json と同じ厳密さで JSON を読む（NaN / Infinity を拒否）。
+
+    ComfyUI の API 形式 `prompt` には、ウィジェットの評価結果が NaN になった
+    ときに Python の ``json.dumps`` が書き出す bare ``NaN`` が現れる。importer は
+    ``serde_json`` で解析するため、これを含む本文は「JSON として解析できない」
+    扱いになる（importer 仕様 §6.4）。本ライブラリも同じ境界に合わせる。
+    """
+    raise ValueError(f"non-standard JSON constant: {value}")
+
+
+def strict_json_loads(text: str):
+    """非標準定数を拒否する ``json.loads``。"""
+    return json.loads(text, parse_constant=_reject_constant)
+
+
 @dataclass(frozen=True)
 class Graph:
     """正規化したグラフ。
@@ -174,7 +190,7 @@ def normalize(kind: str, body: str) -> Graph | None:
     if not text.startswith("{"):
         return None
     try:
-        obj = json.loads(text)
+        obj = strict_json_loads(text)
     except (ValueError, TypeError):
         return None
     if not isinstance(obj, dict):

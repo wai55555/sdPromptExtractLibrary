@@ -60,6 +60,11 @@ class FixtureConformanceTest(unittest.TestCase):
             "comfyui-prompt-unconnected-text",
             "comfyui-prompt-samplercustom-cfgguider",
             "aimv-basicguider-single-conditioning",
+            # Phase 1 で追加した実物ケース（DB サイドカー由来）
+            "comfyui-prompt-parameters-fallback",
+            "comfyui-prompt-cr-combine-prompt",
+            "comfyui-prompt-ksampler-inspire",
+            "comfyui-prompt-multi-anchor-unresolved",
             # aiMetaViewer の既存回帰フィクスチャ
             "aimv-plain-clip-text-encode",
             "aimv-ltx-api-cfgguider",

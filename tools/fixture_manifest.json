@@ -3,22 +3,29 @@
     {
       "case_id": "novelai-description-with-uc",
       "dir": "novelai",
-      "note": "実画像の PNG テキストチャンク（Software/Source/Comment/Title/Description）をそのまま使う。pos は Description 本文、neg は Comment JSON の uc。",
-      "origin": "real: /mnt/e/pixiv_ai/[POKI (118145342)] 250930 Kanna Kamui(80p) (AI Generated)/01_20250930_184959.png（2026-12-07 採取）",
-      "dump": "/tmp/pick_flat.jsonl",
-      "path": "/mnt/e/pixiv_ai/[POKI (118145342)] 250930 Kanna Kamui(80p) (AI Generated)/01_20250930_184959.png",
-      "records": null
+      "note": "importer DB（gallery 23, novelai_img）の実 txt サイドカー。`NovelAI [Prompt]`（Description）が pos、`NovelAI [Settings]`（Comment JSON）の uc が neg。",
+      "origin": "db-sidecar: gallery 23 / 01_015.txt（e:\\download\\jav\\260605\\leonardo_da_vinci_(rider)_(fate) [ai generated]\\novelai_img）",
+      "sidecar": {
+        "gallery_id": 23,
+        "file": "01_015.txt",
+        "sections": [
+          "Description",
+          "Comment"
+        ]
+      }
     },
     {
       "case_id": "a1111-parameters-split",
       "dir": "a1111",
-      "note": "実画像の PNG parameters チャンク。Negative prompt: 行と Steps: 行を含む。",
-      "origin": "real: /mnt/e/pixiv_ai/AI練習帖 (62025033) pixiv/130283596_p0 - レイチェル =アルカード　営み.png（2026-12-07 採取）",
-      "dump": "/tmp/pick_flat.jsonl",
-      "path": "/mnt/e/pixiv_ai/AI練習帖 (62025033) pixiv/130283596_p0 - レイチェル =アルカード　営み.png",
-      "records": [
-        "parameters"
-      ]
+      "note": "importer DB（gallery 72, webui_img）の実 txt サイドカー。`Stable Diffusion (A1111)` セクションを parameters として読む。",
+      "origin": "db-sidecar: gallery 72 / 0001_Celia_1.txt（e:\\download\\jav\\260628\\bleep - week 102 [part 1] [unifans] [ai generated]\\webui_img）",
+      "sidecar": {
+        "gallery_id": 72,
+        "file": "0001_Celia_1.txt",
+        "sections": [
+          "parameters"
+        ]
+      }
     },
     {
       "case_id": "invokeai-metadata",
@@ -45,13 +52,15 @@
     {
       "case_id": "comfyui-prompt-ksampler-literal",
       "dir": "comfyui",
-      "note": "実画像の prompt（API 形式）。KSampler 1個、pos/neg が文字列リテラルの CLIPTextEncode に直接つながる基本形。",
-      "origin": "real: /mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/144228847_p21 - 【リクエスト】リーリエ拘束中出しレ●プ.png の prompt チャンク（全文）",
-      "dump": "/tmp/cand2.jsonl",
-      "path": "/mnt/e/pixiv_ai/3/tamamea (51693474) pixiv/144228847_p21 - 【リクエスト】リーリエ拘束中出しレ●プ.png",
-      "records": [
-        "prompt"
-      ]
+      "note": "importer DB（gallery 1, comfyui_img）の実 txt サイドカー。KSampler 1個、pos/neg が文字列リテラルの CLIPTextEncode に直接つながる基本形。",
+      "origin": "db-sidecar: gallery 1 / 01_1.txt（e:\\download\\jav\\260806\\[inuwu] meili portroute [ai generated]\\comfyui_img）",
+      "sidecar": {
+        "gallery_id": 1,
+        "file": "01_1.txt",
+        "sections": [
+          "prompt"
+        ]
+      }
     },
     {
       "case_id": "comfyui-prompt-efficiency-loader",
@@ -67,13 +76,15 @@
     {
       "case_id": "comfyui-prompt-multi-anchor-agree",
       "dir": "comfyui",
-      "note": "実画像の prompt。KSampler が複数（hires fix 系）で、全アンカーが同一の pos/neg ペアに解決する（§4.3 の採用側）。",
-      "origin": "real: /mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png の prompt チャンク（全文）",
-      "dump": "/tmp/cand2.jsonl",
-      "path": "/mnt/e/pixiv_ai/4/ノゾミ (25869724) pixiv/145378859_p4 - テイルレッド.png",
-      "records": [
-        "prompt"
-      ]
+      "note": "importer DB（gallery 5, comfyui_img）の実 txt サイドカー。KSampler 2個が同一の pos/neg ペアに解決する（§4.3 の採用側）。",
+      "origin": "db-sidecar: gallery 5 / 02_ComfyUI_06043_.txt（e:\\download\\jav\\260806\\[white album] [ai generated]\\comfyui_img）",
+      "sidecar": {
+        "gallery_id": 5,
+        "file": "02_ComfyUI_06043_.txt",
+        "sections": [
+          "prompt"
+        ]
+      }
     },
     {
       "case_id": "comfyui-prompt-multi-anchor-mismatch",
@@ -155,8 +166,8 @@
     {
       "case_id": "aimv-jps-efficient-loader",
       "dir": "comfyui",
-      "note": "aiMetaViewer 回帰フィクスチャ（jpsEfficientLoaderMetadata）の取り込み。アンカーは `KSampler //Inspire`（表に無い＝未裏取り）のため辿らず、同梱 parameters へフォールバックする。",
-      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+      "note": "aiMetaViewer 回帰フィクスチャ（jpsEfficientLoaderMetadata）の取り込み。アンカー `KSampler //Inspire`（実プロンプト 1,022 ページで裏取り）→ Efficient Loader → JPS の連結鎖で pos/neg を解決する。",
+      "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs（期待値は本仕様で付け直し。`KSampler //Inspire` は棚卸し doc §2.3.1 の実物で裏取り）",
       "aimv": "jpsEfficientLoaderMetadata"
     },
     {
@@ -274,6 +285,59 @@
       "origin": "imported: aiMetaViewer tests/metadata/comfyui_ltx_graphs.test.cjs (ltxWorkflowGraph)",
       "ltx": "ltxWorkflowGraph",
       "kind": "workflow"
+    },
+    {
+      "case_id": "comfyui-prompt-parameters-fallback",
+      "dir": "comfyui",
+      "note": "importer DB（gallery 7）の実 txt サイドカー。ComfyUI グラフは SDPromptReader（実行時読み取り）で静的解決できず、同梱の A1111 セクションへ parameters フォールバックする（REQ-L11）。",
+      "origin": "db-sidecar: gallery 7 / 009_1_2_6.txt（e:\\download\\jav\\261007\\[formalaut7699] attilio regolo (uncensored) [ai generated]\\comfyui_img）",
+      "sidecar": {
+        "gallery_id": 7,
+        "file": "009_1_2_6.txt",
+        "sections": [
+          "prompt",
+          "parameters"
+        ]
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-cr-combine-prompt",
+      "dir": "comfyui",
+      "note": "importer DB（gallery 8）の実 txt サイドカー。`CR Combine Prompt`（part1〜part4＋separator）と `WeiLinComfyUIPromptAllInOneNeg` を経由する pos/neg。ノード意味論は棚卸し doc §2.3.1 の実物（552 ページ同形）で裏取りした。",
+      "origin": "db-sidecar: gallery 8 / 001_ComfyUI_18113_.txt（e:\\download\\jav\\261007\\[formalaut7699] idolmaster test gallery (the idolm@ster cinderella girls) [ai generated]\\comfyui_img）",
+      "sidecar": {
+        "gallery_id": 8,
+        "file": "001_ComfyUI_18113_.txt",
+        "sections": [
+          "prompt"
+        ]
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-ksampler-inspire",
+      "dir": "comfyui",
+      "note": "importer DB（gallery 11）の実 txt サイドカー。アンカー `KSampler //Inspire` → Efficient Loader → JPS の連結鎖。空の `populated_text` は「空として確定した本文」として扱う。",
+      "origin": "db-sidecar: gallery 11 / a1_1_1.txt（e:\\download\\jav\\261007\\...\\comfyui_img）",
+      "sidecar": {
+        "gallery_id": 11,
+        "file": "a1_1_1.txt",
+        "sections": [
+          "prompt"
+        ]
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-multi-anchor-unresolved",
+      "dir": "comfyui",
+      "note": "importer DB（gallery 12）の実 txt サイドカー。KSampler（未解決）と KSampler (Efficient)（解決）が混在し、全アンカーのペアが一致しないため未抽出（§4.3 の不一致側）。",
+      "origin": "db-sidecar: gallery 12 / 006_a005.txt（e:\\download\\jav\\261007\\[formalaut7699] sakurai momoka - the idolmaster (patreon) [ai generated]\\comfyui_img）",
+      "sidecar": {
+        "gallery_id": 12,
+        "file": "006_a005.txt",
+        "sections": [
+          "prompt"
+        ]
+      }
     }
   ]
 }

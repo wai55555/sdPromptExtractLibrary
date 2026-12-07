@@ -73,6 +73,29 @@ class ApiFormatTest(unittest.TestCase):
         result = extract(prompt_record("{not json"))
         self.assertEqual(result.source, "comfyui")
         self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "unparsable")
+
+    def test_non_standard_json_constants_are_rejected(self):
+        # serde_json（importer）は NaN / Infinity を拒否する。実プロンプトにも
+        # Python の json.dumps が書いた bare NaN が現れる。
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("6", {"class_type": "KSampler",
+                   "inputs": {"positive": ["7", 0], "negative": ["8", 0], "steps": float("nan")}}),
+        )).replace("NaN", "NaN")
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "unparsable")
+
+    def test_nan_prompt_falls_back_to_parameters(self):
+        body = '{"1": {"class_type": "KSampler", "inputs": {"steps": NaN}}}'
+        result = extract([
+            Record(source="PngText", keyword="prompt", body=body),
+            Record(source="PngText", keyword="parameters",
+                   body="pos text\nNegative prompt: neg text\nSteps: 20"),
+        ])
+        self.assertEqual(result.provenance, {"kind": "comfyui.parameters_fallback"})
+        self.assertEqual((result.pos, result.neg), ("pos text", "neg text"))
 
     def test_unknown_node_stops_traversal(self):
         body = api_graph(**graph(
@@ -204,6 +227,68 @@ class ApiFormatTest(unittest.TestCase):
         body = api_graph(**graph(
             ("11", {"class_type": "SDPromptReader", "inputs": {"image": ["12", 0]}}),
             clip("7", ["11", 0]), clip("8", "neg"), sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+
+class RealNodeTest(unittest.TestCase):
+    """実プロンプトで裏取りしたノード（Phase 1 で追加）。"""
+
+    def test_ksampler_inspire_is_an_anchor(self):
+        body = api_graph(**graph(
+            clip("7", "pos"), clip("8", "neg"),
+            ("6", {"class_type": "KSampler //Inspire",
+                   "inputs": {"positive": ["7", 0], "negative": ["8", 0], "steps": 16}}),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "neg"))
+
+    def test_cr_combine_prompt_joins_parts(self):
+        body = api_graph(**graph(
+            ("1", {"class_type": "DF_Text_Box", "inputs": {"Text": "a"}}),
+            ("2", {"class_type": "DF_Text_Box", "inputs": {"Text": "b"}}),
+            ("3", {"class_type": "CR Combine Prompt",
+                   "inputs": {"part1": ["1", 0], "part2": ["2", 0], "separator": ","}}),
+            clip("7", ["3", 0]), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "a,b")
+
+    def test_weilin_negative_is_text_with_consumer_role(self):
+        body = api_graph(**graph(
+            ("1", {"class_type": "WeiLinComfyUIPromptAllInOneNeg",
+                   "inputs": {"negative": "bad hands", "打开可视化PromptUI": ""}}),
+            clip("7", "pos"),
+            sampler("6", ["7", 0], ["1", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual((result.pos, result.neg), ("pos", "bad hands"))
+
+    def test_empty_populated_text_is_a_determined_empty_string(self):
+        body = api_graph(**graph(
+            ("1", {"class_type": "ImpactWildcardProcessor",
+                   "inputs": {"wildcard_text": "", "populated_text": ""}}),
+            ("2", {"class_type": "Text Concatenate (JPS)",
+                   "inputs": {"delimiter": "comma", "text1": ["1", 0]}}),
+            ("3", {"class_type": "Text Prompt (JPS)", "inputs": {"text": "pos"}}),
+            ("4", {"class_type": "Text Concatenate (JPS)",
+                   "inputs": {"delimiter": "comma", "text1": ["3", 0], "text2": ["2", 0]}}),
+            clip("7", ["4", 0]), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        # 空の Wildcard は空文字列として確定し、連結は "pos" だけになる。
+        self.assertEqual(result.pos, "pos")
+
+    def test_unresolved_part_keeps_concat_unresolved(self):
+        body = api_graph(**graph(
+            ("1", {"class_type": "Mystery Text", "inputs": {"text": "x"}}),
+            ("2", {"class_type": "Text Concatenate (JPS)",
+                   "inputs": {"delimiter": "comma", "text1": ["1", 0]}}),
+            clip("7", ["2", 0]), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
         ))
         result = extract(prompt_record(body))
         self.assertEqual(result.status, "unextracted")

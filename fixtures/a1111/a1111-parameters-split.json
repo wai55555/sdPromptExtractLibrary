@@ -1,20 +1,20 @@
 {
   "case_id": "a1111-parameters-split",
-  "note": "実画像の PNG parameters チャンク。Negative prompt: 行と Steps: 行を含む。",
-  "origin": "real: /mnt/e/pixiv_ai/AI練習帖 (62025033) pixiv/130283596_p0 - レイチェル =アルカード　営み.png（2026-12-07 採取）",
+  "note": "importer DB（gallery 72, webui_img）の実 txt サイドカー。`Stable Diffusion (A1111)` セクションを parameters として読む。",
+  "origin": "db-sidecar: gallery 72 / 0001_Celia_1.txt（e:\\download\\jav\\260628\\bleep - week 102 [part 1] [unifans] [ai generated]\\webui_img）",
   "input": {
     "records": [
       {
         "source": "PngText",
         "keyword": "parameters",
-        "body": "masterpiece,best quality,anime screenshot,anime coloring,jewelry,sound effects only,dynamic angle,indoors,blazblue,\nBREAK\n1girl,<lora:rachel_alucard_IL:0.8>,rachel alucard,blonde hair,long hair,twintails,red eyes,bow,ribbon,red bow,hair ribbon,dress,frills,very long hair,\nopen clothes,nipples,loli,skinny,narrow waist,child,flat chest,\nblush,sweat,heavy breathing,expressionless,\nBREAK\n1boy,big_man,huge penis,pussy,vaginal,sex,spread legs,cowgirl position,standing,riding,arms up,hand in own hair,hetero,testicles,,cum in pussy,bukkake,large insertion,faceless male,\nmosaic censoring,bar censor,motion lines,motion blur,\nNegative prompt: (worst quality,low quality:1.4),extra arms,extra legs,photo,3d,low_contrast,chinese text,korean text,speech bubble,spoken,\nSteps: 20, Sampler: Euler a, Schedule type: Automatic, CFG scale: 5.5, Seed: 3090255886, Size: 1024x768, Model hash: b8a203e61e, Model: cocoIllustriousNoobxl_v10, Denoising strength: 0.5, Clip skip: 2, Hires Module 1: Use same choices, Hires CFG Scale: 7, Hires upscale: 2, Hires upscaler: R-ESRGAN 4x+ Anime6B, Lora hashes: \"rachel_alucard_IL: 9121458bfe95\", Version: f2.0.1v1.10.1-previous-662-g0ced1d0c"
+        "body": "masterpiece, best quality, amazing quality,\n\n1girl, <lora:seirei_gensouki_-_celia_claire_il:.7> celiablue, celiabridal, long hair, grey hair, white hair, two side up, twintails, blue eyes, bridal veil, bare shoulders, detached sleeves, hair flower, bestiality, dog, collar, leash, \n\nstanding, from above, embarrassed, blush, looking at dog, looking at another, half-closed eyes, teeth, holding flowers, large dog, tearing up, \n\nchurch, indoors, wedding,\nNegative prompt: bad quality, worst quality, worst detail, sketch, censor, artist name, signature, watermark, patreon username, 3d, lips, \nSteps: 30, Sampler: DPM++ 2M, Schedule type: Karras, CFG scale: 5, Seed: 724074279, Size: 896x1152, Model hash: 462cf8610a, Model: prefectIllustriousXL_40, Denoising strength: 0.4, ADetailer model: face_yolov8n.pt, ADetailer confidence: 0.3, ADetailer dilate erode: 4, ADetailer mask blur: 4, ADetailer denoising strength: 0.4, ADetailer inpaint only masked: True, ADetailer inpaint padding: 32, ADetailer version: 25.3.0, Hires upscale: 1.5, Hires steps: 12, Hires upscaler: 4x_NMKD-YandereNeoXL_200k, Lora hashes: \"seirei_gensouki_-_celia_claire_il: 8d1ba429e700\", Version: v1.10.1"
       }
     ]
   },
   "expected": {
     "source": "a1111",
-    "pos": "masterpiece,best quality,anime screenshot,anime coloring,jewelry,sound effects only,dynamic angle,indoors,blazblue,\nBREAK\n1girl,<lora:rachel_alucard_IL:0.8>,rachel alucard,blonde hair,long hair,twintails,red eyes,bow,ribbon,red bow,hair ribbon,dress,frills,very long hair,\nopen clothes,nipples,loli,skinny,narrow waist,child,flat chest,\nblush,sweat,heavy breathing,expressionless,\nBREAK\n1boy,big_man,huge penis,pussy,vaginal,sex,spread legs,cowgirl position,standing,riding,arms up,hand in own hair,hetero,testicles,,cum in pussy,bukkake,large insertion,faceless male,\nmosaic censoring,bar censor,motion lines,motion blur,",
-    "neg": "(worst quality,low quality:1.4),extra arms,extra legs,photo,3d,low_contrast,chinese text,korean text,speech bubble,spoken,",
+    "pos": "masterpiece, best quality, amazing quality,\n\n1girl, <lora:seirei_gensouki_-_celia_claire_il:.7> celiablue, celiabridal, long hair, grey hair, white hair, two side up, twintails, blue eyes, bridal veil, bare shoulders, detached sleeves, hair flower, bestiality, dog, collar, leash, \n\nstanding, from above, embarrassed, blush, looking at dog, looking at another, half-closed eyes, teeth, holding flowers, large dog, tearing up, \n\nchurch, indoors, wedding,",
+    "neg": "bad quality, worst quality, worst detail, sketch, censor, artist name, signature, watermark, patreon username, 3d, lips, ",
     "status": "extracted",
     "provenance": {
       "kind": "a1111.parameters"

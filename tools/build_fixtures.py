@@ -29,6 +29,7 @@ from prompt_extract.records import Record  # noqa: E402
 
 MANIFEST = Path(__file__).resolve().parent / "fixture_manifest.json"
 DUMPS = [Path("/tmp/cand2.jsonl"), Path("/tmp/pick_flat.jsonl"), Path("/tmp/dl_hits.jsonl")]
+IMPORTER_DB = Path("/mnt/c/tool/gallery-dl/story.db")
 AIMV_FIXTURES = Path("/tmp/aimv_fixtures.json")
 LTX_FIXTURES = Path("/tmp/ltx_graphs.json")
 
@@ -90,6 +91,67 @@ def _records_from_aimv(entry: dict) -> list[Record]:
         out.append(Record(source="PngText", keyword="workflow",
                           body=json.dumps(meta["workflow"], ensure_ascii=False)))
     return out
+
+
+def _sidecar_sections(text: str) -> dict[str, str]:
+    """サイドカー（fast_meta CLI 出力）をラベル→本文に分ける。
+
+    本文は「次のラベル行の直前まで」で、ファイル末尾の 1 改行は writer が足した
+    ものなので落とす（これを残すと prompt_hash が 1 バイトずれる）。
+    """
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines = lines[:-1]
+    index = [i for i, line in enumerate(lines)
+             if line.startswith("--- ") and line.endswith(" ---")]
+    sections: dict[str, str] = {}
+    for n, i in enumerate(index):
+        end = index[n + 1] if n + 1 < len(index) else len(lines)
+        sections[lines[i][4:-4]] = "\n".join(lines[i + 1:end])
+    return sections
+
+
+#: サイドカーの見出し → (Source, keyword)。importer/triage の対応表に合わせる。
+SIDECAR_LABELS = [
+    ("Stable Diffusion (A1111)", "PngText", "parameters"),
+    ("EXIF UserComment", "JpegExif", "UserComment"),
+    ("EXIF ImageDescription", "JpegExif", "ImageDescription"),
+    ("NovelAI [Settings]", "PngText", "Comment"),
+    ("NovelAI [Prompt]", "PngText", "Description"),
+    ("invokeai_metadata", "PngText", "invokeai_metadata"),
+    ("prompt", "PngText", "prompt"),
+    ("workflow", "PngText", "workflow"),
+]
+
+
+def _records_from_sidecar(entry: dict) -> list[Record]:
+    """importer DB のギャラリーにある実 txt サイドカーからレコード群を作る。"""
+    import sqlite3
+
+    spec = entry["sidecar"]
+    db = Path(spec.get("db", IMPORTER_DB))
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        row = con.execute("select root_path from galleries where id = ?",
+                          (spec["gallery_id"],)).fetchone()
+    finally:
+        con.close()
+    if row is None:
+        raise SystemExit(f"no gallery {spec['gallery_id']} in {db}")
+    root = row[0].replace("\\", "/")
+    if len(root) > 1 and root[1] == ":":
+        root = "/mnt/" + root[0].lower() + root[2:]
+    path = Path(root) / spec["file"]
+    sections = _sidecar_sections(path.read_text(encoding="utf-8", errors="replace"))
+    keep = spec.get("sections")
+    records: list[Record] = []
+    for label, source, keyword in SIDECAR_LABELS:
+        if label not in sections:
+            continue
+        if keep is not None and keyword not in keep:
+            continue
+        records.append(Record(source=source, keyword=keyword, body=sections[label]))
+    return records
 
 
 def _records_from_graph(entry: dict) -> list[Record]:
@@ -198,6 +260,8 @@ def build(entry: dict, index: dict[str, dict]) -> dict:
         records = _records_from_ltx(entry)
     elif "graph" in entry:
         records = _records_from_graph(entry)
+    elif "sidecar" in entry:
+        records = _records_from_sidecar(entry)
     else:
         raise SystemExit(f"no source for fixture {entry['case_id']}")
 

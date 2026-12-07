@@ -1,7 +1,7 @@
 {
   "case_id": "aimv-jps-efficient-loader",
-  "note": "aiMetaViewer 回帰フィクスチャ（jpsEfficientLoaderMetadata）の取り込み。アンカーは `KSampler //Inspire`（表に無い＝未裏取り）のため辿らず、同梱 parameters へフォールバックする。",
-  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs",
+  "note": "aiMetaViewer 回帰フィクスチャ（jpsEfficientLoaderMetadata）の取り込み。アンカー `KSampler //Inspire`（実プロンプト 1,022 ページで裏取り）→ Efficient Loader → JPS の連結鎖で pos/neg を解決する。",
+  "origin": "imported: aiMetaViewer tests/metadata/fixtures/comfyui_prompt_fixtures.cjs（期待値は本仕様で付け直し。`KSampler //Inspire` は棚卸し doc §2.3.1 の実物で裏取り）",
   "input": {
     "records": [
       {
@@ -18,19 +18,13 @@
   },
   "expected": {
     "source": "comfyui",
-    "pos": "masterpiece, best quality, amazing quality, very aesthetic, absurdres\n(artist_a:0.65),(artist_b:0.5),(artist_c:0.15),(artist_d:0.35),\n(aged down,petite:1.45)\n, depth of field,(indoors), ,blue sky,palm tree\n((living room)),french ,windows,room,curtains,wall,shelf,plant\nsitting,white sofa\nside view,holding cup,glass,drinking\nprofile\n1girl,white bonnet\ncharacter_x,white dress, pink bow, blonde hair, long hair, twintails,elbow gloves, purple eyes, rabbit hair ornament, very long hair, white pantyhose\n,dutch angle,\n",
-    "neg": "bad quality,worst quality,worst detail,sketch,censor,,watermark,, long leg,long legs ,long body,shiny skin,bad hands,mutate hands,6 fingers,6 toes,many fingers,extra ,multiple boys,multiple girls,chibi, doll,(mature female)\n,wide shot,full body,full shot,hood up,mature female,yellow lights",
+    "pos": "masterpiece, best quality, amazing quality, very aesthetic, absurdres\n(artist_a:0.45),(artist_b:0.35), living room,white sofa,curtains,plant,dutch angle, dutch angle,dynamic angle,foreshortening",
+    "neg": "bad quality,worst quality,worst detail,sketch,censor,,watermark,, bad hands,bad anatomy",
     "status": "extracted",
     "provenance": {
-      "kind": "comfyui.parameters_fallback"
+      "kind": "comfyui.prompt"
     },
-    "unconnected_texts": [
-      "bad quality,worst quality,worst detail,sketch,censor,,watermark,, bad hands,bad anatomy",
-      "masterpiece, best quality, amazing quality, very aesthetic, absurdres\n(artist_a:0.45),(artist_b:0.35), living room,white sofa,curtains,plant,dutch angle, dutch angle,dynamic angle,foreshortening",
-      "masterpiece, best quality, amazing quality, very aesthetic, absurdres\n(artist_a:0.45),(artist_b:0.35)",
-      "living room,white sofa,curtains,plant,dutch angle",
-      "dutch angle,dynamic angle,foreshortening"
-    ],
+    "unconnected_texts": [],
     "semantics_version": "0.1.0"
   }
 }

@@ -100,13 +100,17 @@ def _comfyui(candidates: flat.Candidates) -> ExtractionResult | None:
     # （REQ-L11）。ComfyUI の候補自体が無いページはフォールバックの対象外
     # （その場合は通常の A1111 抽出として扱う）。取れた場合は併記しない。
     fallback = candidates.fallback_parameters()
-    if candidates.comfy_graphs and fallback is not None:
+    if COMFYUI in candidates.detected and fallback is not None:
         pos, neg = flat.split_a1111(fallback)
         if pos:
             return _result(COMFYUI, pos, neg, {"kind": "comfyui.parameters_fallback"},
                            unconnected)
 
     if not candidates.comfy_graphs:
+        # `prompt`/`workflow` キーはあるが JSON として読めない（NaN を含む等）。
+        if any(note.endswith("-not-json") for note in candidates.notes):
+            return _result(COMFYUI, None, None,
+                           {"kind": "comfyui.prompt", "reason": "unparsable"}, unconnected)
         return None
     provenance = {"kind": "comfyui." + (attempted[0].split(".", 1)[1] if attempted else "prompt"),
                   "reason": reason}

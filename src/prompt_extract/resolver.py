@@ -259,6 +259,12 @@ class Resolver:
             return None
 
         if spec.kind == table.DYNAMIC:
+            # ``populated_text`` があるなら、それが実際に符号化された本文である
+            # （空文字列も「空として符号化された」という確定した事実）。
+            raw = node["inputs"].get("populated_text")
+            if isinstance(raw, str):
+                self.used.add(node_id)
+                return raw
             for name in spec.prefer:
                 raw = node["inputs"].get(name)
                 if isinstance(raw, str) and raw != "":
@@ -268,7 +274,7 @@ class Resolver:
                 raw = node["inputs"].get(name)
                 if isinstance(raw, tuple):
                     text = self._text(raw, depth + 1)
-                    if text:
+                    if text is not None:
                         self.used.add(node_id)
                         return text
             return None
@@ -281,6 +287,7 @@ class Resolver:
     def _concat(self, node_id: str, node: dict, spec: table.NodeSpec, depth: int) -> str | None:
         names = self._parts(node, spec)
         values: list[str] = []
+        present = False
         for name in names:
             raw = node["inputs"].get(name)
             if raw is None:
@@ -289,15 +296,17 @@ class Resolver:
             if text is None:
                 # 部品が未解決なら連結結果も決めない（空として捨てない）。
                 return None
+            present = True
             if text == "":
                 continue
             values.append(text)
-        if not values:
+        if not present:
             return None
         delimiter = self._delimiter(node, spec)
         if delimiter is None:
             return None
         self.used.add(node_id)
+        # 全部が空文字列なら「空として確定した連結結果」を返す（未解決とは違う）。
         return delimiter.join(values)
 
     @staticmethod
@@ -370,6 +379,9 @@ class Resolver:
             delimiter = self._delimiter(node, spec)
             return [] if delimiter is None else [delimiter.join(values)]
         if spec.kind == table.DYNAMIC:
+            raw = node["inputs"].get("populated_text")
+            if isinstance(raw, str):
+                return [raw] if raw else []
             for name in spec.prefer:
                 raw = node["inputs"].get(name)
                 if isinstance(raw, str) and raw != "":

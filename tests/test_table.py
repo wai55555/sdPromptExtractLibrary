@@ -92,6 +92,18 @@ class TableIntegrityTest(unittest.TestCase):
         self.assertIn("SamplerCustomAdvanced", names)
         self.assertNotIn("SamplerCustomAdvanced", {n for n in names if n == "CFGGuider"})
 
+    def test_phase1_added_nodes_have_real_evidence(self):
+        for class_type in ("KSampler //Inspire", "CR Combine Prompt",
+                           "CR Text Concatenate", "WeiLinComfyUIPromptAllInOneNeg"):
+            spec = table.TABLE[class_type]
+            self.assertTrue(spec.verified.startswith("real:"), class_type)
+
+    def test_phase1_added_node_kinds(self):
+        self.assertEqual(table.TABLE["KSampler //Inspire"].kind, table.ANCHOR)
+        self.assertEqual(table.TABLE["CR Combine Prompt"].kind, table.CONCAT)
+        self.assertEqual(table.TABLE["CR Text Concatenate"].kind, table.CONCAT)
+        self.assertEqual(table.TABLE["WeiLinComfyUIPromptAllInOneNeg"].kind, table.TEXT)
+
     def test_unknown_class_type_is_not_resolved(self):
         self.assertIsNone(table.spec_of("Mystery Loader"))
         self.assertIsNone(table.spec_of(None))

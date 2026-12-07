@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
+from .graph import strict_json_loads
 from .records import PNG_PARAMETERS_SOURCES, Record
 
 #: 生成元の識別子（REQ-L2）。
@@ -40,7 +41,7 @@ def parse_json_object(text: str) -> dict | None:
     if not stripped.startswith("{"):
         return None
     try:
-        value = json.loads(stripped)
+        value = strict_json_loads(stripped)
     except (ValueError, TypeError):
         return None
     return value if isinstance(value, dict) else None

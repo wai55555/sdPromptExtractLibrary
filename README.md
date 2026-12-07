@@ -13,7 +13,13 @@
   `fixtures/*/*.json` の `expected.semantics_version` が同じ値）。
 - 進捗：Phase 0（実サンプル棚卸し＋フィクスチャ初版）と Phase 1（Python 実装＋
   フィクスチャ適合）が完了。棚卸しは [`docs/phase0-inventory.md`](docs/phase0-inventory.md)、
-  実装上の判断は [`docs/decisions.md`](docs/decisions.md)。
+  実装上の判断は [`docs/decisions.md`](docs/decisions.md)、検証は
+  [`docs/verification.md`](docs/verification.md)。
+- 実物での裏取り：importer DB の `prompt_hash` **33,183 件すべてと一致**（`docs/verification.md` §0）。
+- 初版に含める表の追加（実プロンプトで裏取りしたもの）: `KSampler //Inspire`、
+  `CR Combine Prompt`、`CR Text Concatenate`、`WeiLinComfyUIPromptAllInOneNeg`。
+  裏取りできないノード（`KSampler Adv. (Efficient)`・カスタム guider 等）は入れず、
+  未抽出として返す。
 
 ## 使い方
 
@@ -55,6 +61,8 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 
 ## 仕組み（要点）
 
+0. **JSON の受理範囲は importer と同じ**：`serde_json` が拒否する bare `NaN` /
+   `Infinity` を含む本文は JSON として扱わない（`reason=unparsable`）。
 1. **レコードの振り分け**（importer §6.1・§6.7 の規範）：NovelAI → ComfyUI →
    A1111 → SwarmUI → InvokeAI の優先順位で「最初に pos が取れた候補」を採る。
    XMP 由来のレコードは振り分け対象外。
@@ -93,7 +101,7 @@ docs/
   decisions.md                     実装上の判断と未解決事項
   goal-package.md                  このリポジトリの作業指示（/goal 用パッケージ）
 fixtures/
-  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 26 件）
+  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 30 件）
 src/prompt_extract/
   records.py    レコード群（入力）
   flat.py       フラット形式の抽出と候補の振り分け
