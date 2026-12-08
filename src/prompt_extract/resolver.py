@@ -348,13 +348,16 @@ class Resolver:
         for name in names:
             raw = node["inputs"].get(name)
             if raw is None:
+                # U-L11: 未接続パーツがある場合は連結全体を未抽出にする。
+                if spec.strict_parts:
+                    return None
                 continue
             text = self._text(raw, depth + 1)
             if text is None:
                 # 部品が未解決なら連結結果も決めない（空として捨てない）。
                 return None
             present = True
-            if text == "":
+            if text == "" and not spec.strict_parts:
                 continue
             values.append(text)
         if not present:

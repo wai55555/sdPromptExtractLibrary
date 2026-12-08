@@ -7,4 +7,4 @@
 #: 抽出意味論の版。``MAJOR.MINOR.PATCH``。
 #: - 0.1.0: 初版（Phase 1）。フラット形式は importer §6.1〜§6.3、ComfyUI は
 #:   prompt／workflow 両形式＋テーブル駆動の解決器。
-SEMANTICS_VERSION = "0.1.0"
+SEMANTICS_VERSION = "0.2.0"

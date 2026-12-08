@@ -1,0 +1,28 @@
+{
+  "case_id": "comfyui-prompt-cr-text-concat-unconnected-part",
+  "note": "合成。CR Text Concatenate の text2 が未接続なので、U-L11 により連結全体が未抽出になる。",
+  "origin": "synthetic: U-L11 の未接続パーツ（CR Text Concatenate）を固定する最小グラフ",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CR Text Concatenate\", \"inputs\": {\"text1\": \"a\", \"separator\": \" | \"}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"1\", 0]}}, \"3\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"neg\"}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"2\", 0], \"negative\": [\"3\", 0]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [
+      "a"
+    ],
+    "semantics_version": "0.2.0"
+  }
+}

@@ -65,6 +65,9 @@ class NodeSpec:
     default_delimiter: str = ""
     #: COMBINE_ROLES で「宣言した入力が全部そろっていること」を要求するか。
     required_all: bool = False
+    #: CONCAT で「宣言したパーツが全部つながっていること」を要求し、空パーツも
+    #: 区切り込みで連結するか（U-L11: CR Combine Prompt / CR Text Concatenate）。
+    strict_parts: bool = False
     #: DYNAMIC で優先するフィールド（先頭ほど優先）。
     prefer: tuple[str, ...] = ()
 
@@ -238,10 +241,11 @@ for spec in (
     _row("CR Combine Prompt", CONCAT, "連結・変換",
          "real:552 ページ（Comfyroll。part1〜part4＋separator、全ページ同形）",
          parts=("part1", "part2", "part3", "part4"),
-         delimiter_field="separator", default_delimiter=""),
+         delimiter_field="separator", default_delimiter="", strict_parts=True),
     _row("CR Text Concatenate", CONCAT, "連結・変換",
          "real:36 ページ（text1/text2＋separator、全ページ同形）",
-         parts=("text1", "text2"), delimiter_field="separator", default_delimiter=""),
+         parts=("text1", "text2"), delimiter_field="separator", default_delimiter="",
+         strict_parts=True),
     _row("JoinStringMulti", CONCAT, "連結・変換", "aiMetaViewer 表（string_<n>）",
          parts_pattern=r"^string_\d+$", parts_sort="numeric",
          delimiter_field="delimiter", default_delimiter=" "),

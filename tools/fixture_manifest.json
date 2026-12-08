@@ -627,6 +627,236 @@
           }
         }
       }
+    },
+    {
+      "case_id": "comfyui-prompt-cr-combine-empty-part",
+      "dir": "comfyui",
+      "note": "合成（実コーパスに空パーツの実例が無いため）。CR Combine Prompt の part2 が空文字列で、U-L11 により区切りを挟んで連結される（ソースは part1+sep+part2+sep+part3+sep+part4）。",
+      "origin": "synthetic: U-L11 の「空パーツは区切り込みで連結」を固定する最小グラフ",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CR Combine Prompt",
+            "inputs": {
+              "part1": "a",
+              "part2": "",
+              "part3": "c",
+              "part4": "d",
+              "separator": ","
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": [
+                "1",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "neg"
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "2",
+                0
+              ],
+              "negative": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-cr-combine-unconnected-part",
+      "dir": "comfyui",
+      "note": "合成。CR Combine Prompt の part4 が未接続なので、U-L11 により連結全体が未抽出になる。",
+      "origin": "synthetic: U-L11 の「未接続パーツは連結全体を未抽出」を固定する最小グラフ",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CR Combine Prompt",
+            "inputs": {
+              "part1": "a",
+              "part2": "b",
+              "part3": "c",
+              "separator": ","
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": [
+                "1",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "neg"
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "2",
+                0
+              ],
+              "negative": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-cr-text-concat-empty-part",
+      "dir": "comfyui",
+      "note": "合成。CR Text Concatenate の text2 が空文字列で、U-L11 により区切りを挟んで連結される（ソースは text1+sep+text2）。",
+      "origin": "synthetic: U-L11 の空パーツ（CR Text Concatenate）を固定する最小グラフ",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CR Text Concatenate",
+            "inputs": {
+              "text1": "a",
+              "text2": "",
+              "separator": " | "
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": [
+                "1",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "neg"
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "2",
+                0
+              ],
+              "negative": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "case_id": "comfyui-prompt-cr-text-concat-unconnected-part",
+      "dir": "comfyui",
+      "note": "合成。CR Text Concatenate の text2 が未接続なので、U-L11 により連結全体が未抽出になる。",
+      "origin": "synthetic: U-L11 の未接続パーツ（CR Text Concatenate）を固定する最小グラフ",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CR Text Concatenate",
+            "inputs": {
+              "text1": "a",
+              "separator": " | "
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": [
+                "1",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": "neg"
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "2",
+                0
+              ],
+              "negative": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }

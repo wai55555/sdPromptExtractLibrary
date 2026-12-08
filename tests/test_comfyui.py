@@ -353,12 +353,45 @@ class RealNodeTest(unittest.TestCase):
             ("1", {"class_type": "DF_Text_Box", "inputs": {"Text": "a"}}),
             ("2", {"class_type": "DF_Text_Box", "inputs": {"Text": "b"}}),
             ("3", {"class_type": "CR Combine Prompt",
-                   "inputs": {"part1": ["1", 0], "part2": ["2", 0], "separator": ","}}),
+                   "inputs": {"part1": ["1", 0], "part2": ["2", 0],
+                              "part3": "", "part4": "", "separator": ","}}),
             clip("7", ["3", 0]), clip("8", "neg"),
             sampler("6", ["7", 0], ["8", 0]),
         ))
         result = extract(prompt_record(body))
-        self.assertEqual(result.pos, "a,b")
+        # U-L11: 空パーツも区切り込みで連結する（ソースは part1+sep+part2+sep+part3+sep+part4）。
+        self.assertEqual(result.pos, "a,b,,")
+
+    def test_cr_combine_prompt_with_unconnected_part_is_unextracted(self):
+        body = api_graph(**graph(
+            ("1", {"class_type": "DF_Text_Box", "inputs": {"Text": "a"}}),
+            ("3", {"class_type": "CR Combine Prompt",
+                   "inputs": {"part1": ["1", 0], "part2": "b", "separator": ","}}),
+            clip("7", ["3", 0]), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
+    def test_cr_text_concatenate_keeps_empty_part(self):
+        body = api_graph(**graph(
+            ("3", {"class_type": "CR Text Concatenate",
+                   "inputs": {"text1": "a", "text2": "", "separator": " | "}}),
+            clip("7", ["3", 0]), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "a | ")
+
+    def test_cr_text_concatenate_with_unconnected_part_is_unextracted(self):
+        body = api_graph(**graph(
+            ("3", {"class_type": "CR Text Concatenate",
+                   "inputs": {"text1": "a", "separator": " | "}}),
+            clip("7", ["3", 0]), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
 
     def test_weilin_negative_is_text_with_consumer_role(self):
         body = api_graph(**graph(

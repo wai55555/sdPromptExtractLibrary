@@ -9,7 +9,8 @@
   画像ファイルの読み取り・チャンク解析はしない（REQ-L1）。
 - 実装：Python（Phase 1）。Rust（importer 移行）と JavaScript（aiMetaViewer）は
   Phase 2 / Phase 3。
-- **semantics_version 初版：`0.1.0`**（`src/prompt_extract/version.py`、本書、
+- **semantics_version：初版 `0.1.0`、現行 `0.2.0`**（Phase 2 の移行で意味論が
+  変わるため D-18 で更新。`src/prompt_extract/version.py`、`rust/src/version.rs`、
   `fixtures/*/*.json` の `expected.semantics_version` が同じ値）。
 - 進捗：Phase 0（実サンプル棚卸し＋フィクスチャ初版）と Phase 1（Python 実装＋
   フィクスチャ適合）が完了。棚卸しは [`docs/phase0-inventory.md`](docs/phase0-inventory.md)、
@@ -36,7 +37,7 @@ result.neg                # 無ければ空文字列
 result.status             # 'extracted' / 'unextracted'
 result.provenance         # {'kind': 'novelai.comment_uc'}
 result.unconnected_texts  # 役割を決められなかったテキスト
-result.semantics_version  # '0.1.0'
+result.semantics_version  # '0.2.0'
 ```
 
 `extract_dict([...])` は同じ内容を仕様 §1.3 の dict 構造で返す。dict のレコード
@@ -57,7 +58,7 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 | `status` | `extracted`（pos が取れた）／`unextracted` |
 | `provenance` | `{"kind": ...}`＋未抽出理由 `reason`、複数アンカーの `anchors` |
 | `unconnected_texts` | 役割を決められなかったテキストノードの本文（推測で埋めない） |
-| `semantics_version` | 抽出意味論の版（現在 `0.1.0`） |
+| `semantics_version` | 抽出意味論の版（現在 `0.2.0`） |
 
 ## 仕組み（要点）
 
@@ -78,7 +79,9 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
    混在・未解決があれば未抽出。
 6. **連結内の空エンコーダ**（U-L10）：結合ノードの片方が `text=""` の
    CLIPTextEncode なら空テキストとして連結し、全部空のときだけ未抽出。
-7. **parameters フォールバック**：グラフから 1 件も取れない場合に限り、同梱の
+7. **CR 連結ノードの空パーツ**（U-L11）：CR Combine Prompt／CR Text Concatenate は
+   空パーツも区切り込みで連結し、未接続パーツがあるときだけ未抽出。
+8. **parameters フォールバック**：グラフから 1 件も取れない場合に限り、同梱の
    `parameters` を A1111 形式として解釈する（REQ-L11）。
 
 表への追加は「実コードの `NODE_CLASS_MAPPINGS` キー、または実プロンプトでの
@@ -106,7 +109,7 @@ docs/
   decisions.md                     実装上の判断と未解決事項
   goal-package.md                  このリポジトリの作業指示（/goal 用パッケージ）
 fixtures/
-  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 37 件）
+  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 41 件）
 src/prompt_extract/
   records.py    レコード群（入力）
   flat.py       フラット形式の抽出と候補の振り分け

@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-prompt-cr-text-concat-empty-part",
+  "note": "合成。CR Text Concatenate の text2 が空文字列で、U-L11 により区切りを挟んで連結される（ソースは text1+sep+text2）。",
+  "origin": "synthetic: U-L11 の空パーツ（CR Text Concatenate）を固定する最小グラフ",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CR Text Concatenate\", \"inputs\": {\"text1\": \"a\", \"text2\": \"\", \"separator\": \" | \"}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": [\"1\", 0]}}, \"3\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"neg\"}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"2\", 0], \"negative\": [\"3\", 0]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "a | ",
+    "neg": "neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.0"
+  }
+}

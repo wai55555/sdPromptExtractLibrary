@@ -1,7 +1,7 @@
 # 実装上の判断（decisions）
 
 - 対象：`docs/prompt-extract-library-spec.md` v0.1（REQ-L1〜L14）
-- semantics_version：**0.1.0**（この判断集は 0.1.0 の実装に対するもの）
+- semantics_version：初版 0.1.0、現行 **0.2.0**（D-18）
 
 仕様 `docs/prompt-extract-library-spec.md` が決めていない点、または仕様の記述だけ
 では実装が一意に決まらない点について、採用した判断と理由を残す。仕様の変更が
@@ -205,6 +205,38 @@ U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** と�
 結合ノードが 0 件のため importer の `prompt_hash` 33,183 件には影響しない、
 (c) 初版の意味論として §9 の決定を反映しただけ、の 3 点。
 
+## D-17. U-L11（CR 連結ノードの空パーツ・未接続パーツ）の実装
+
+仕様書 §9 の U-L11（2026-12-08 決定）を次のように実装した。
+
+- `CR Combine Prompt` / `CR Text Concatenate` は「全パーツが接続されていること」を
+  要求する（`strict_parts`）。未接続のパーツが 1 つでもあれば、その連結全体を
+  未抽出にする。
+- 接続されているパーツは、空文字列でも区切りを挟んで連結に含める
+  （ソースの `part1 + separator + part2 + ...` と同じ）。たとえば
+  `a, "", c, d` に `separator=","` なら `"a,,c,d"`。
+- 他の連結ノード（JPS・StringConcatenate 等）は従来どおり空パーツを飛ばす。
+  U-L11 の対象は CR の 2 ノードだけ。
+- フィクスチャ: `comfyui-prompt-cr-combine-empty-part`、
+  `comfyui-prompt-cr-combine-unconnected-part`、
+  `comfyui-prompt-cr-text-concat-empty-part`、
+  `comfyui-prompt-cr-text-concat-unconnected-part`（いずれも実コーパスに
+  該当例が無いため合成。注記に明記）。
+
+## D-18. semantics_version を 0.2.0 に上げる（Phase 2 移行）
+
+§8 実測（`docs/phase2-section8-measurement.md`）で、移行により **841 ページ**が
+未抽出→抽出済みに変わり、`prompt_hash` の異なり数も 11,215 → 11,593 に増える。
+抽出結果が変わる変更のため、REQ-L14 に従い版を上げる。
+
+- 版: `0.1.0` → **`0.2.0`**（Python・Rust・フィクスチャで同じ値）。
+- 理由: 移行後は importer DB に「旧意味論（0.1.0 相当）で作られた既存行」と
+  「新意味論（0.2.0）で取り込む行」が共存しうる。§8 の実測を根拠に再取り込みの
+  要否を判断する利用側が、版の違いとバグを区別できる必要がある。
+- 0.1.0 の間は未公開だったため、U-L6／U-L10／U-L11 の各決定は初版に含めた（D-14）。
+  0.2.0 はその初版の意味論を、移行という公開相当の節目で固定した版として扱う。
+- 既存 DB の `prompt_hash` 33,183 件は 0.2.0 でも同じ値になる（§8 実測で確認）。
+
 ## 決定済み（旧・未解決事項）
 
 仕様書 §9「Phase 1 完了後の決定」で確定した。実装はこの決定に従う。
@@ -229,6 +261,8 @@ U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** と�
   全部空のときだけ未抽出。実装は D-16。フィクスチャ:
   `comfyui-prompt-conditioning-concat-one-empty`（実物・縮約）、
   `comfyui-prompt-conditioning-concat-both-empty`（合成）。
+- **U-L11（決定 2026-12-08）**: CR Combine Prompt／CR Text Concatenate の空パーツは
+  区切り込みで連結し、未接続パーツがあるときだけ未抽出。実装は D-17。
 
 ## 未解決事項（残り）
 
