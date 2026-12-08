@@ -1,4 +1,4 @@
 //! 抽出意味論の版（REQ-L14）。抽出結果が変わる変更では必ず上げる。
 
-/// Phase 1 初版 0.1.0。Phase 2 の移行（841 ページが変わる）で 0.2.0 に更新（D-18）。
-pub const SEMANTICS_VERSION: &str = "0.2.0";
+/// Phase 1 初版 0.1.0。Phase 2 の移行（841 ページが変わる）で 0.2.0（D-18）、U-L12 で 0.2.1（D-19）。
+pub const SEMANTICS_VERSION: &str = "0.2.1";

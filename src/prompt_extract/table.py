@@ -243,9 +243,10 @@ for spec in (
          parts=("part1", "part2", "part3", "part4"),
          delimiter_field="separator", default_delimiter="", strict_parts=True),
     _row("CR Text Concatenate", CONCAT, "連結・変換",
-         "real:36 ページ（text1/text2＋separator、全ページ同形）",
+         "real:36 ページ（text1/text2＋separator、全ページ同形）。"
+         "ウィジェット順はソースの INPUT_TYPES 宣言順（U-L12）",
          parts=("text1", "text2"), delimiter_field="separator", default_delimiter="",
-         strict_parts=True),
+         strict_parts=True, widgets=("text1", "text2", "separator")),
     _row("JoinStringMulti", CONCAT, "連結・変換", "aiMetaViewer 表（string_<n>）",
          parts_pattern=r"^string_\d+$", parts_sort="numeric",
          delimiter_field="delimiter", default_delimiter=" "),

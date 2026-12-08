@@ -383,6 +383,26 @@ class RealNodeTest(unittest.TestCase):
         result = extract(prompt_record(body))
         self.assertEqual(result.pos, "a | ")
 
+    def test_cr_text_concatenate_ui_widget_order(self):
+        # U-L12: UI 形式で widgets_values が [text1, text2, separator] の順なら、
+        # その配列順を連結順として採用する。
+        workflow = {
+            "nodes": [
+                {"id": 1, "type": "CR Text Concatenate",
+                 "widgets_values": ["first", "second", " | "], "inputs": []},
+                {"id": 2, "type": "CLIPTextEncode", "widgets_values": [""],
+                 "inputs": [{"name": "text", "link": 1}]},
+                {"id": 3, "type": "CLIPTextEncode", "widgets_values": ["neg"], "inputs": []},
+                {"id": 4, "type": "KSampler", "widgets_values": [1, 20, 7.0, "euler", "normal", 1.0],
+                 "inputs": [{"name": "positive", "link": 2}, {"name": "negative", "link": 3}]},
+            ],
+            "links": [[1, 1, 0, 2, 0, "STRING"], [2, 2, 0, 4, 1, "CONDITIONING"],
+                      [3, 3, 0, 4, 2, "CONDITIONING"]],
+        }
+        result = extract(workflow_record(json.dumps(workflow)))
+        self.assertEqual(result.pos, "first | second")
+        self.assertEqual(result.neg, "neg")
+
     def test_cr_text_concatenate_with_unconnected_part_is_unextracted(self):
         body = api_graph(**graph(
             ("3", {"class_type": "CR Text Concatenate",

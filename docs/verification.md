@@ -126,6 +126,33 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
   `sui_image_params` 単体の経路は、ライブラリの対象外（U-L8・§6.1）のため移行後に
   抽出されない。DB コーパスと 13,893 枚の層化抽出では該当 0 件（`docs/decisions.md` D-19）。
 
+## 7. U-L12（CR Text Concatenate の連結順）の実サンプル確認
+
+仕様 §9 の U-L12（`widgets_values` の配列順を連結順として採用）について、
+実サンプルで順序の根拠を確認した（読み取り専用）。
+
+| 項目 | 実測 |
+|---|---|
+| DB コーパスの `CR Text Concatenate` ノード | **36**（すべて gallery 18 の workflow） |
+| ノードの入力形状 | 36/36 が `inputs` に `text1` → `text2` の順でリンクを持つ |
+| `widgets_values` | 36/36 が `[""]`（`separator` のみ） |
+| アンカーの上流に CR Text Concatenate を含むページ | **0**（36 ノードすべて対象外の枝） |
+| E: の層化抽出 13,893 枚の `CR Text Concatenate` | **0** ノード |
+| `text1`／`text2` をウィジェットとして保存した実物 | **0**（DB・13,893 枚とも。実物なし） |
+
+順序の根拠:
+
+- Comfyroll の実装ソース（`nodes/nodes_utils_text.py` の `CR_TextConcatenate`）は
+  `INPUT_TYPES` で `text1` → `text2` → `separator` の順に宣言し、`text1`／`text2` は
+  `forceInput: true`。したがって保存される `widgets_values` には `separator` だけが
+  残り、実物の `[""]` はこの宣言順と一致する。
+- 36 ページが未抽出なのは `CR Text Concatenate` の順序ではなく、アンカーの上流に
+  `DPRandomGenerator`（本ライブラリ未対応のノード）があるため（`reason=no_text`）。
+- U-L12 の実装（ウィジェット順の宣言）により、`text1`／`text2` がウィジェットとして
+  保存された UI 形式のグラフは配列順で解決できる。実物が無いため、
+  そのケースは合成フィクスチャ `comfyui-workflow-cr-text-concat-widget-order` で固定した。
+- U-L12 の実装前後で DB コーパスの抽出結果は変わらない（§6 の 841/0/0 と同一）。
+
 ## 再現方法
 
 相互検証はリポジトリ外の一時スクリプトで行った（実画像とダンプはリポジトリに

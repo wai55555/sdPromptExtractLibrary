@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-workflow-cr-text-concat-widget-order",
+  "note": "合成（実コーパスに text1/text2 をウィジェットとして保存した実例が無いため）。UI 形式で CR Text Concatenate の widgets_values が [text1, text2, separator] の順に保存されており、U-L12 により配列順を連結順として採用する。",
+  "origin": "synthetic: U-L12（widgets_values の配列順＝連結順）を固定する最小の UI 形式グラフ。ウィジェット順は Comfyroll の INPUT_TYPES 宣言順",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "workflow",
+        "body": "{\"nodes\": [{\"id\": 1, \"type\": \"CR Text Concatenate\", \"widgets_values\": [\"first\", \"second\", \" | \"], \"inputs\": []}, {\"id\": 2, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"\"], \"inputs\": [{\"name\": \"text\", \"link\": 1}]}, {\"id\": 3, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"neg\"], \"inputs\": []}, {\"id\": 4, \"type\": \"KSampler\", \"widgets_values\": [1, 20, 7.0, \"euler\", \"normal\", 1.0], \"inputs\": [{\"name\": \"positive\", \"link\": 2}, {\"name\": \"negative\", \"link\": 3}]}], \"links\": [[1, 1, 0, 2, 0, \"STRING\"], [2, 2, 0, 4, 1, \"CONDITIONING\"], [3, 3, 0, 4, 2, \"CONDITIONING\"]]}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "first | second",
+    "neg": "neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.workflow"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.1"
+  }
+}

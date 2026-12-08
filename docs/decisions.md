@@ -1,7 +1,7 @@
 # 実装上の判断（decisions）
 
 - 対象：`docs/prompt-extract-library-spec.md` v0.1（REQ-L1〜L14）
-- semantics_version：初版 0.1.0、現行 **0.2.0**（D-18）
+- semantics_version：初版 0.1.0、現行 **0.2.1**（D-18・D-19）
 
 仕様 `docs/prompt-extract-library-spec.md` が決めていない点、または仕様の記述だけ
 では実装が一意に決まらない点について、採用した判断と理由を残す。仕様の変更が
@@ -237,7 +237,48 @@ U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** と�
   0.2.0 はその初版の意味論を、移行という公開相当の節目で固定した版として扱う。
 - 既存 DB の `prompt_hash` 33,183 件は 0.2.0 でも同じ値になる（§8 実測で確認）。
 
-## D-19. importer §6 の移行と U-L3（Phase 2）
+## D-19. U-L12（CR Text Concatenate の連結順）の実装
+
+仕様書 §9 の U-L12（2026-12-08 決定）を実装した。
+
+- `CR Text Concatenate` のウィジェット順を表に宣言した
+  （`widgets = ("text1", "text2", "separator")`。Comfyroll の `INPUT_TYPES` の
+  宣言順と同じ）。UI 形式で `widgets_values` の配列が宣言順と同数なら、
+  配列順をそのまま `text1` → `text2` → `separator` に対応づける。
+- API 形式（`text1`／`text2` が入力キー）は従来どおりキー名で解決する。
+- 実サンプルでの確認（`docs/verification.md` §7）:
+  - DB コーパスの 36 ノードはすべて `text1`／`text2` がリンクで
+    `widgets_values = [""]`（`separator` のみ）。配列順は
+    「forceInput でないウィジェット（separator）」の宣言順と一致した。
+  - `text1`／`text2` がウィジェットとして保存された実物は、DB コーパスにも
+    E: の層化抽出 13,893 枚にも **無い**（実物なし）。そのため配列順 =
+    連結順となる実例は合成フィクスチャで固定した。
+  - 36 ページは CR Text Concatenate ではなく `DPRandomGenerator`（未対応ノード）
+    がアンカーの上流にあり未抽出のまま。U-L12 の実装で抽出済みに変わるページは
+    DB コーパスでは **0**。
+- フィクスチャ: `comfyui-workflow-cr-text-concat-widget-order`（合成）。
+- `semantics_version`: **0.2.0 → 0.2.1**（D-18 の規則に従う）。理由は、
+  (a) UI 形式で `widgets_values` に text1/text2 が入るグラフの抽出結果が変わる
+  （意味論の変更）ため版を上げる、(b) ただし DB コーパス・13,893 枚の層化抽出では
+  該当する実物が 0 件で、既存の抽出結果は変わらない（パッチ版）。
+
+## D-20. U-L13（複数アンカー不一致）の再確認
+
+仕様書 §9 の U-L13（2026-12-08 再確認）をそのまま維持する。実装変更はない。
+複数アンカーが同一の pos/neg ペアに解決できない場合は未抽出（§4.3 / U-L2）とし、
+アンカーへの優先順位付けは行わない。フィクスチャ
+`comfyui-prompt-multi-anchor-mismatch` / `...-unresolved` がこの規則を固定する。
+
+## D-21. U-L14（旧 InvokeAI sd-metadata）の再確認
+
+仕様書 §9 の U-L14（2026-12-08 再確認）をそのまま維持する。実装変更はない。
+旧 `sd-metadata` は対象外（U-L8）とし、importer 仕様側のキー構造の確定を待つ。
+DB コーパスと 13,893 枚の層化抽出に該当は 0 件（D-22 の所見）。
+
+## D-22. importer §6 の移行と U-L3（Phase 2）
+
+> 注: 当初 D-19 として記録したが、U-L12〜U-L14 の指示で D-19〜D-21 を
+> U-L12〜U-L14 に割り当てるため、本項目を D-22 へ改番した（内容は同じ）。
 
 `sdGalleryImporter` の抽出（§6）を本ライブラリの Rust 実装へ移した。
 
@@ -292,11 +333,12 @@ U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** と�
    どう扱うか。今回は決定内容どおり対象外のまま（未抽出）。
 2. ~~CR Combine Prompt の空パーツ~~: U-L11（D-17）で決定済み。
 3. **InvokeAI 旧 `sd-metadata`**（U-L8 で対象外）: importer 仕様側のキー確定待ち。
-   importer は移行前まで独自実装を持っていたが、移行で落ちた（D-19 の所見）。
+   importer は移行前まで独自実装を持っていたが、移行で落ちた（D-22 の所見）。
 4. **キーワード `sui_image_params` 単体のレコード**: importer の旧経路。実物 0 件。
-5. **`CR Text Concatenate` の UI 形式**: 36 ページで使われているが、表に
-   ウィジェット順を宣言していないため UI 形式では解決できず未抽出
-   （`reason=no_text`）。実装ソースは `text1 + separator + text2`。
+5. ~~`CR Text Concatenate` の UI 形式~~: U-L12（D-19）でウィジェット順を宣言して
+   決定済み。なお実サンプル 36 ノードはいずれもアンカーの上流には無く、
+   36 ページが未抽出なのは `DPRandomGenerator`（未対応ノード）が原因
+   （`docs/verification.md` §7）。
 6. **U-L6 の実運用分布**: 13,893 枚の層化抽出では結合ケース 109 件
    （抽出 58）。DB コーパスには 0 件。残る未抽出 51 件はすべて複数アンカー
    不一致（§4.3）で、U-L6 単独では改善しない。

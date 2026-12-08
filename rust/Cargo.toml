@@ -1,6 +1,6 @@
 [package]
 name = "prompt_extract"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "生成元ごとの pos/neg 抽出（共通ライブラリの Rust 実装）"
 publish = false

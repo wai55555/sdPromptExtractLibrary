@@ -15,11 +15,11 @@
 | importer DB | `/mnt/c/tool/gallery-dl/story.db`（150 ギャラリー／35,631 ページ／2026-12-07 の 3 回取り込み） |
 | txt サイドカー | **35,631 個**（画像と 1:1。DB `galleries.root_path` と対応） |
 | 走査した実画像 | DB 35,631＋E: 層化抽出 13,893＋レコード全文 919＋キー走査 47,846＋268,373＋137,254 |
-| フィクスチャ件数 | **41 件**（NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 37） |
+| フィクスチャ件数 | **42 件**（NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 38） |
 | 生成元の実物 | NovelAI ○（7,593 ページ）／A1111 ○（25,396）／SwarmUI ○（実画像 60）／InvokeAI ○（実画像 2） |
 | ComfyUI の必須ケース | prompt ○／workflow のみ ○／parameters フォールバック ○／複数アンカー一致 ○・不一致 ○／未接続テキスト ○／SamplerCustom＋CFGGuider ○ |
 | 未解決の実物 | DB 内の SamplerCustom・guider（0）／BasicGuider の実画像（0）／DB 内の ImpactConcatConditionings（0）／DB 内の workflow のみ（0） |
-| semantics_version | 初版 **0.1.0**、現行 **0.2.0**（Phase 2 移行。`src/prompt_extract/version.py` と本書） |
+| semantics_version | 初版 **0.1.0**、現行 **0.2.1**（Phase 2 移行。`src/prompt_extract/version.py` と本書） |
 
 ## 1. 採取方法（再現手順）
 

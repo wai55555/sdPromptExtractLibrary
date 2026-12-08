@@ -20,6 +20,6 @@
       "kind": "comfyui.prompt"
     },
     "unconnected_texts": [],
-    "semantics_version": "0.2.0"
+    "semantics_version": "0.2.1"
   }
 }
