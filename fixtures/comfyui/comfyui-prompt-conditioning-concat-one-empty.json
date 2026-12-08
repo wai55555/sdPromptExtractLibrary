@@ -1,0 +1,39 @@
+{
+  "case_id": "comfyui-prompt-conditioning-concat-one-empty",
+  "note": "実画像の prompt を 1 本のアンカー経路に縮約したもの（91→16 ノード）。連結の片方が `text=\"\"` の CLIPTextEncode で、U-L10 により空テキストとして連結され、もう一方がそのまま採用される（実物由来）。",
+  "origin": "real: /mnt/e/pixiv_ai/1/Deo0409 Mk-II (111302501) pixiv/142200110_p4 - 坂柳有栖生誕祭.png の prompt（アンカー 155:229 の上流に縮約）",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"4\": {\"inputs\": {\"ckpt_name\": \"earth-no-IL_v_manga_00001_.safetensors\"}, \"class_type\": \"CheckpointLoaderSimple\", \"_meta\": {\"title\": \"Checkpoint加载器（简易）\"}}, \"28\": {\"inputs\": {\"text\": \"(pussy:1.1), (nipples:1.1), logo, text, pubic hair, blue archive, loli, futanari, \\n(fused bodies:1.1), \\n(bad fingers:1.2), (missing fingers:1.2), (extra fingers:1.2), (fused fingers:1.2), (claw:1.2), \\n(bad arms:1.2),(extra arms:1.2), (mutated arms:1.2), (distortion arms:1.2), (ugly arms:1.2),\\n(bad hands:1.2),(extra hands:1.2), (mutated hands:1.2), (distortion hands:1.2), (ugly hands:1.2),\\n(bad legs:1.2),(extra legs:1.2), (mutated legs:1.2), (distortion legs:1.2), (ugly legs:1.2),\\n(bad feets:1.2),(extra feets:1.2), (mutated feets:1.2), (distortion feets:1.2), (ugly feets:1.2)\", \"clip\": [\"85\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"補充 NEG\"}}, \"32\": {\"inputs\": {\"text\": \"1girl, solo, \\narisu sakayanagi hair ribbon, purple hair, french braid short hair,\", \"clip\": [\"85\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"女性文本\"}}, \"85\": {\"inputs\": {\"lora_name\": \"character\\\\cote_aio_il_2_v2_d32.safetensors\", \"strength_model\": 0.8, \"strength_clip\": 0.8, \"model\": [\"4\", 0], \"clip\": [\"4\", 1]}, \"class_type\": \"LoraLoader\", \"_meta\": {\"title\": \"加载LoRA\"}}, \"104\": {\"inputs\": {\"value\": 3.0}, \"class_type\": \"PrimitiveFloat\", \"_meta\": {\"title\": \"cfg\"}}, \"139\": {\"inputs\": {\"width\": 1024, \"height\": 832, \"batch_size\": 1}, \"class_type\": \"EmptyLatentImage\", \"_meta\": {\"title\": \"空Latent图像\"}}, \"158\": {\"inputs\": {\"seed\": 470234000401170}, \"class_type\": \"Seed\", \"_meta\": {\"title\": \"Seed\"}}, \"107:64\": {\"inputs\": {\"conditioning_to\": [\"107:63\", 0], \"conditioning_from\": [\"32\", 0]}, \"class_type\": \"ConditioningConcat\", \"_meta\": {\"title\": \"条件连接\"}}, \"107:63\": {\"inputs\": {\"text\": \"\", \"clip\": [\"85\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"176:64\": {\"inputs\": {\"conditioning_to\": [\"176:63\", 0], \"conditioning_from\": [\"107:64\", 0]}, \"class_type\": \"ConditioningConcat\", \"_meta\": {\"title\": \"条件连接\"}}, \"176:63\": {\"inputs\": {\"text\": \"manga style, \", \"clip\": [\"85\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"157:64\": {\"inputs\": {\"conditioning_to\": [\"157:63\", 0], \"conditioning_from\": [\"176:64\", 0]}, \"class_type\": \"ConditioningConcat\", \"_meta\": {\"title\": \"条件连接\"}}, \"157:63\": {\"inputs\": {\"text\": \"party streamers, Heart Hand, upper body, :D, white background, happy birthday\", \"clip\": [\"85\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP文本编码\"}}, \"155:229\": {\"inputs\": {\"seed\": [\"158\", 3], \"steps\": 20, \"cfg\": [\"104\", 0], \"sampler_name\": \"uni_pc_bh2\", \"scheduler\": \"normal\", \"denoise\": 0.5, \"model\": [\"85\", 0], \"positive\": [\"157:64\", 0], \"negative\": [\"28\", 0], \"latent_image\": [\"155:228\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"K采样器\"}}, \"155:228\": {\"inputs\": {\"upscale_method\": \"nearest-exact\", \"scale_by\": 1.6, \"samples\": [\"155:227\", 0]}, \"class_type\": \"LatentUpscaleBy\", \"_meta\": {\"title\": \"缩放Latent（比例）\"}}, \"155:227\": {\"inputs\": {\"seed\": [\"158\", 3], \"steps\": 20, \"cfg\": [\"104\", 0], \"sampler_name\": \"uni_pc_bh2\", \"scheduler\": \"normal\", \"denoise\": 1.0, \"model\": [\"85\", 0], \"positive\": [\"157:64\", 0], \"negative\": [\"28\", 0], \"latent_image\": [\"139\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"K采样器\"}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "party streamers, Heart Hand, upper body, :D, white background, happy birthdaymanga style, 1girl, solo, \narisu sakayanagi hair ribbon, purple hair, french braid short hair,",
+    "neg": "(pussy:1.1), (nipples:1.1), logo, text, pubic hair, blue archive, loli, futanari, \n(fused bodies:1.1), \n(bad fingers:1.2), (missing fingers:1.2), (extra fingers:1.2), (fused fingers:1.2), (claw:1.2), \n(bad arms:1.2),(extra arms:1.2), (mutated arms:1.2), (distortion arms:1.2), (ugly arms:1.2),\n(bad hands:1.2),(extra hands:1.2), (mutated hands:1.2), (distortion hands:1.2), (ugly hands:1.2),\n(bad legs:1.2),(extra legs:1.2), (mutated legs:1.2), (distortion legs:1.2), (ugly legs:1.2),\n(bad feets:1.2),(extra feets:1.2), (mutated feets:1.2), (distortion feets:1.2), (ugly feets:1.2)",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "anchors": [
+        {
+          "node": "155:229",
+          "class_type": "KSampler",
+          "pos": "party streamers, Heart Hand, upper body, :D, white background, happy birthdaymanga style, 1girl, solo, \narisu sakayanagi hair ribbon, purple hair, french braid short hair,",
+          "neg": "(pussy:1.1), (nipples:1.1), logo, text, pubic hair, blue archive, loli, futanari, \n(fused bodies:1.1), \n(bad fingers:1.2), (missing fingers:1.2), (extra fingers:1.2), (fused fingers:1.2), (claw:1.2), \n(bad arms:1.2),(extra arms:1.2), (mutated arms:1.2), (distortion arms:1.2), (ugly arms:1.2),\n(bad hands:1.2),(extra hands:1.2), (mutated hands:1.2), (distortion hands:1.2), (ugly hands:1.2),\n(bad legs:1.2),(extra legs:1.2), (mutated legs:1.2), (distortion legs:1.2), (ugly legs:1.2),\n(bad feets:1.2),(extra feets:1.2), (mutated feets:1.2), (distortion feets:1.2), (ugly feets:1.2)"
+        },
+        {
+          "node": "155:227",
+          "class_type": "KSampler",
+          "pos": "party streamers, Heart Hand, upper body, :D, white background, happy birthdaymanga style, 1girl, solo, \narisu sakayanagi hair ribbon, purple hair, french braid short hair,",
+          "neg": "(pussy:1.1), (nipples:1.1), logo, text, pubic hair, blue archive, loli, futanari, \n(fused bodies:1.1), \n(bad fingers:1.2), (missing fingers:1.2), (extra fingers:1.2), (fused fingers:1.2), (claw:1.2), \n(bad arms:1.2),(extra arms:1.2), (mutated arms:1.2), (distortion arms:1.2), (ugly arms:1.2),\n(bad hands:1.2),(extra hands:1.2), (mutated hands:1.2), (distortion hands:1.2), (ugly hands:1.2),\n(bad legs:1.2),(extra legs:1.2), (mutated legs:1.2), (distortion legs:1.2), (ugly legs:1.2),\n(bad feets:1.2),(extra feets:1.2), (mutated feets:1.2), (distortion feets:1.2), (ugly feets:1.2)"
+        }
+      ]
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

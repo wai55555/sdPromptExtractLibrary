@@ -1,0 +1,26 @@
+{
+  "case_id": "comfyui-prompt-conditioning-concat-both-empty",
+  "note": "合成（両入力が空の実例は無い）。連結の両方が `text=\"\"` の CLIPTextEncode なので、U-L10 の「両方空のときだけ未抽出」に従い未抽出になる。",
+  "origin": "synthetic: U-L10 の拒否側（両方空）を固定する最小グラフ",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"\"}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"\"}}, \"3\": {\"class_type\": \"ConditioningConcat\", \"inputs\": {\"conditioning_to\": [\"1\", 0], \"conditioning_from\": [\"2\", 0]}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"3\", 0]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.1.0"
+  }
+}

@@ -180,6 +180,37 @@ class ApiFormatTest(unittest.TestCase):
         # 番号順（1,2,10）に連結する（文字列順ではない）。
         self.assertEqual(result.pos, "onetwothree")
 
+    def test_concat_with_one_empty_encoder_uses_the_other(self):
+        # U-L10: 片方が text="" の CLIPTextEncode なら空テキストとして連結する。
+        body = api_graph(**graph(
+            clip("7", ""), clip("8", "kept text"),
+            ("9", {"class_type": "ConditioningConcat",
+                   "inputs": {"conditioning_to": ["7", 0], "conditioning_from": ["8", 0]}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.pos, "kept text")
+
+    def test_concat_with_both_empty_encoders_is_unextracted(self):
+        body = api_graph(**graph(
+            clip("7", ""), clip("8", ""),
+            ("9", {"class_type": "ConditioningConcat",
+                   "inputs": {"conditioning_to": ["7", 0], "conditioning_from": ["8", 0]}}),
+            sampler("6", ["9", 0], ["9", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+        self.assertEqual(result.provenance["reason"], "no_text")
+
+    def test_empty_encoder_directly_on_anchor_stays_unextracted(self):
+        # U-L10 は連結の内側だけ。アンカー直結の空エンコーダは D-2 のまま。
+        body = api_graph(**graph(
+            clip("7", ""), clip("8", "neg"),
+            sampler("6", ["7", 0], ["8", 0]),
+        ))
+        result = extract(prompt_record(body))
+        self.assertEqual(result.status, "unextracted")
+
     def test_conditioning_average_stays_undecided(self):
         # U-L6 の対象は Concat／ImpactConcat／Combine の 3 つだけ。
         body = api_graph(**graph(

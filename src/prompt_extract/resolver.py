@@ -195,13 +195,21 @@ class Resolver:
                 return None
             texts: list[str] = []
             for name in names:
-                if node["inputs"].get(name) is None:
+                link = node["inputs"].get(name)
+                if link is None:
                     continue
-                text = self._conditioning(node["inputs"][name], role, depth + 1)
+                text = self._conditioning(link, role, depth + 1)
                 if text is None:
-                    return None
+                    # U-L10: 片方が text="" のエンコーダなら空テキストとして連結する
+                    # （空エンコーダは "" に解決できる。未解決入力とは扱わない）。
+                    if self._is_empty_encoder(link):
+                        text = ""
+                    else:
+                        return None
                 texts.append(text)
-            return "".join(texts)
+            joined = "".join(texts)
+            # 両方（全部）が空のときだけ未抽出（U-L10）。
+            return joined or None
 
         if kind == table.RELAY_PORTS:
             if slot < 0 or slot >= len(spec.outputs):
@@ -226,6 +234,26 @@ class Resolver:
         # COMBINE / ZERO / EXTERNAL / ANCHOR / GUIDER は CONDITIONING の役割を
         # 決められない。推測しない（REQ-L10）。
         return None
+
+    def _is_empty_encoder(self, link) -> bool:
+        """``text=""`` のエンコーダ（直リンク）か。U-L10 の判定に使う。"""
+        if not isinstance(link, tuple):
+            return False
+        node = self.graph.nodes.get(link[0])
+        if node is None:
+            return False
+        spec = table.spec_of(node["class_type"])
+        if spec is None or spec.kind not in (table.ENCODER, table.ENCODER_PORTS):
+            return False
+        saw_field = False
+        for name in spec.fields:
+            value = node["inputs"].get(name)
+            if value is None:
+                continue
+            saw_field = True
+            if not (isinstance(value, str) and value == ""):
+                return False
+        return saw_field
 
     def _relay_link(self, node: dict, spec: table.NodeSpec, slot: int):
         key = spec.conditioning

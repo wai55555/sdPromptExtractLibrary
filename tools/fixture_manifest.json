@@ -557,6 +557,76 @@
           }
         }
       }
+    },
+    {
+      "case_id": "comfyui-prompt-conditioning-concat-one-empty",
+      "dir": "comfyui",
+      "note": "実画像の prompt を 1 本のアンカー経路に縮約したもの（91→16 ノード）。連結の片方が `text=\"\"` の CLIPTextEncode で、U-L10 により空テキストとして連結され、もう一方がそのまま採用される（実物由来）。",
+      "origin": "real: /mnt/e/pixiv_ai/1/Deo0409 Mk-II (111302501) pixiv/142200110_p4 - 坂柳有栖生誕祭.png の prompt（アンカー 155:229 の上流に縮約）",
+      "dump": "/tmp/cand2.jsonl",
+      "path": "/mnt/e/pixiv_ai/1/Deo0409 Mk-II (111302501) pixiv/142200110_p4 - 坂柳有栖生誕祭.png",
+      "records": [
+        "prompt"
+      ],
+      "reduce": [
+        "prompt"
+      ],
+      "reduce_anchor": "155:229"
+    },
+    {
+      "case_id": "comfyui-prompt-conditioning-concat-both-empty",
+      "dir": "comfyui",
+      "note": "合成（両入力が空の実例は無い）。連結の両方が `text=\"\"` の CLIPTextEncode なので、U-L10 の「両方空のときだけ未抽出」に従い未抽出になる。",
+      "origin": "synthetic: U-L10 の拒否側（両方空）を固定する最小グラフ",
+      "graph": {
+        "kind": "prompt",
+        "body": {
+          "1": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": ""
+            }
+          },
+          "2": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "text": ""
+            }
+          },
+          "3": {
+            "class_type": "ConditioningConcat",
+            "inputs": {
+              "conditioning_to": [
+                "1",
+                0
+              ],
+              "conditioning_from": [
+                "2",
+                0
+              ]
+            }
+          },
+          "4": {
+            "class_type": "KSampler",
+            "inputs": {
+              "seed": 1,
+              "positive": [
+                "3",
+                0
+              ]
+            }
+          },
+          "5": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "images": [
+                "4",
+                0
+              ]
+            }
+          }
+        }
+      }
     }
   ]
 }

@@ -15,7 +15,7 @@
 | importer DB | `/mnt/c/tool/gallery-dl/story.db`（150 ギャラリー／35,631 ページ／2026-12-07 の 3 回取り込み） |
 | txt サイドカー | **35,631 個**（画像と 1:1。DB `galleries.root_path` と対応） |
 | 走査した実画像 | DB 35,631＋E: 層化抽出 13,893＋レコード全文 919＋キー走査 47,846＋268,373＋137,254 |
-| フィクスチャ件数 | **35 件**（NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 31） |
+| フィクスチャ件数 | **37 件**（NovelAI 1／A1111 1／SwarmUI 1／InvokeAI 1／ComfyUI 33） |
 | 生成元の実物 | NovelAI ○（7,593 ページ）／A1111 ○（25,396）／SwarmUI ○（実画像 60）／InvokeAI ○（実画像 2） |
 | ComfyUI の必須ケース | prompt ○／workflow のみ ○／parameters フォールバック ○／複数アンカー一致 ○・不一致 ○／未接続テキスト ○／SamplerCustom＋CFGGuider ○ |
 | 未解決の実物 | DB 内の SamplerCustom・guider（0）／BasicGuider の実画像（0）／DB 内の ImpactConcatConditionings（0）／DB 内の workflow のみ（0） |
@@ -71,7 +71,7 @@ v2.3.0 で行った（pos/neg の判定は本ライブラリ側）。レコー�
 | JPS 連結（Text Prompt／Text Concatenate (JPS)） | ○ | DB 1,451 ページ | `comfyui-prompt-ksampler-inspire.json`、`aimv-jps-efficient-loader.json` |
 | WAS Text Concatenate | ○ | DB 外（pixiv） | `comfyui-prompt-text-concatenate.json` |
 | 大きな workflow（>100KB） | ○ | DB 1,288 件（最大 426,426B）＋DB 外 890,948B | 縮約して `comfyui-workflow-parameters-fallback.json` に収録 |
-| 条件付けの結合（`ConditioningConcat`／`ImpactConcatConditionings`／`ConditioningCombine`） | ○（DB 外） | DB 内 0／DB 外 17 件（`ImpactConcat`） | `comfyui-prompt-conditioning-concat.json`、`comfyui-prompt-impact-concat.json`、`comfyui-prompt-conditioning-combine.json` ほか（U-L6） |
+| 条件付けの結合（`ConditioningConcat`／`ImpactConcatConditionings`／`ConditioningCombine`） | ○（DB 外） | DB 内 0／DB 外 109 件（13,893 枚の層化抽出。pixiv_ai 17・download 92） | `comfyui-prompt-conditioning-concat.json`、`comfyui-prompt-impact-concat.json`、`comfyui-prompt-conditioning-combine.json`、`...-one-empty.json`、`...-both-empty.json` ほか（U-L6／U-L10） |
 | aiMetaViewer 既存回帰 | ○ | 10 縮約グラフ＋9 テストの inline グラフ | `fixtures/comfyui/aimv-*.json`（13 件） |
 
 ## 3. 実サンプルの採取元（フィクスチャごと）
@@ -100,6 +100,8 @@ v2.3.0 で行った（pos/neg の判定は本ライブラリ側）。レコー�
 | `comfyui-prompt-conditioning-combine` | 合成（U-L6 の採用側。実コーパスに Combine がアンカーへ直結する実例が無い） |
 | `comfyui-prompt-conditioning-combine-mixed-role` | 合成（U-L6 の拒否側。役割混在） |
 | `aimv-zeroed-combine-branch` | aiMetaViewer `tests/metadata/comfyui_parser_bounds.test.cjs`（未解決入力の Combine） |
+| `comfyui-prompt-conditioning-concat-one-empty` | `E:\pixiv_ai\1\Deo0409 Mk-II (111302501) pixiv\142200110_p4 - 坂柳有栖生誕祭.png` の prompt（アンカー 1 本に縮約。U-L10 の片方空） |
+| `comfyui-prompt-conditioning-concat-both-empty` | 合成（U-L10 の両方空＝未抽出） |
 | `aimv-*` | aiMetaViewer `tests/metadata/fixtures/comfyui_prompt_fixtures.cjs` と `tests/metadata/*.test.cjs` の inline グラフ |
 
 実画像そのものはリポジトリに入れていない。入れたのはメタデータのレコード本文と、
