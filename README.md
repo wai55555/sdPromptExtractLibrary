@@ -7,8 +7,9 @@
 - 置き場：独立リポジトリ（決定 U-L1）。fast_meta の中には入れない。
 - 層：fast_meta の**上位の解釈層**。入力はレコード群（keyword／Source／本文）で、
   画像ファイルの読み取り・チャンク解析はしない（REQ-L1）。
-- 実装：Python（Phase 1）。Rust（importer 移行）と JavaScript（aiMetaViewer）は
-  Phase 2 / Phase 3。
+- 実装：Python（Phase 1）と Rust（Phase 2、`rust/`）。JavaScript（aiMetaViewer）は
+  Phase 3。Rust は importer の §6 実装を置き換える（`sdGalleryImporter` が
+  `rust/` をパス依存で使う）。
 - **semantics_version：初版 `0.1.0`、現行 `0.2.0`**（Phase 2 の移行で意味論が
   変わるため D-18 で更新。`src/prompt_extract/version.py`、`rust/src/version.rs`、
   `fixtures/*/*.json` の `expected.semantics_version` が同じ値）。
@@ -90,14 +91,17 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 ## 検証
 
 ```bash
-# フィクスチャ適合（1 件でも不一致なら終了コード 1）
+# Python: フィクスチャ適合（1 件でも不一致なら終了コード 1）
 PYTHONPATH=src python3 -m prompt_extract conformance
 
-# 単体テスト
+# Python: 単体テスト
 PYTHONPATH=src python3 -m unittest discover -s tests
 
-# フィクスチャが採取物から再現できるか（採取元がある環境のみ）
+# Python: フィクスチャが採取物から再現できるか（採取元がある環境のみ）
 python3 tools/build_fixtures.py --check
+
+# Rust: 同じフィクスチャ集に全件適合（Python と同じ意味論）
+cd rust && cargo test && cargo run --quiet -- conformance
 ```
 
 ## 構成
@@ -123,6 +127,11 @@ tests/          単体テスト（unittest）
 tools/
   fixture_manifest.json  フィクスチャの採取元
   build_fixtures.py      フィクスチャの再生成
+  measure_section8.py    §8 移行前実測（DB 読み取り専用）
+rust/
+  Cargo.toml            クレート prompt_extract（lib + conformance バイナリ）
+  src/                  records / flat / graph / table / resolver / extract / conformance
+  tests/conformance.rs  フィクスチャ全件適合テスト
 ```
 
 ## 対象外（仕様 §5）

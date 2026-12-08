@@ -110,6 +110,22 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
   「正規化しない」の 3 点に由来し、いずれも仕様の意図と一致する。
 - 既存実装が取れていて本ライブラリが取れない例は 0 件（取りこぼしの退行なし）。
 
+## 6. Phase 2: Rust 実装と importer 移行の検証
+
+| 項目 | 結果 |
+|---|---|
+| Rust 実装のフィクスチャ適合 | **OK 41/41（semantics_version=0.2.0）**（`rust/` の `cargo test` / `conformance`） |
+| importer 移行後の DB 比較（`sdGalleryImporter/examples/verify_section8.rs`、読み取り専用） | 35,631 ページ: 変わらない **33,183**／未抽出→抽出 **841**／内容変化 **0**／未抽出への退行 **0**／両端未抽出 **1,607** |
+| workflow 形式のみのページ | **0**（新規抽出も 0） |
+| DB の mtime | 不変（`2026-12-07 14:12:35`） |
+
+- 移行の内容: importer の `extract::analyze` は `prompt_extract::extract` を呼ぶだけになり、
+  意味論はライブラリ（Rust）に一本化された。U-L3（workflow 形式のみの DB 側抽出）は
+  `workflow` が候補に含まれることで有効になる。
+- 所見: importer が持っていた InvokeAI 旧 `sd-metadata` とキーワード
+  `sui_image_params` 単体の経路は、ライブラリの対象外（U-L8・§6.1）のため移行後に
+  抽出されない。DB コーパスと 13,893 枚の層化抽出では該当 0 件（`docs/decisions.md` D-19）。
+
 ## 再現方法
 
 相互検証はリポジトリ外の一時スクリプトで行った（実画像とダンプはリポジトリに

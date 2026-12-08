@@ -1,0 +1,300 @@
+//! フラット形式の抽出（REQ-L6）。importer 仕様 §6.1〜§6.3・§6.7 の規範。
+//! Python 実装 `src/prompt_extract/flat.py` と同じ規則。
+
+use std::collections::BTreeSet;
+
+use serde_json::Value;
+
+use crate::records::{is_exif_source, is_png_parameters_source, Record};
+
+pub const NOVELAI: &str = "novelai";
+pub const COMFYUI: &str = "comfyui";
+pub const A1111: &str = "a1111";
+pub const SWARMUI: &str = "swarmui";
+pub const INVOKEAI: &str = "invokeai";
+pub const UNKNOWN: &str = "unknown";
+pub const NONE: &str = "none";
+pub const ERROR: &str = "error";
+
+pub const PRIORITY: [&str; 5] = [NOVELAI, COMFYUI, A1111, SWARMUI, INVOKEAI];
+
+/// 本文が JSON オブジェクトなら Value、そうでなければ None。
+pub fn parse_json_object(text: &str) -> Option<Value> {
+    let stripped = text.trim();
+    if !stripped.starts_with('{') {
+        return None;
+    }
+    let value: Value = serde_json::from_str(stripped).ok()?;
+    if value.is_object() {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+fn split_lines(text: &str) -> Vec<String> {
+    let mut lines: Vec<String> = text
+        .split('\n')
+        .map(|line| line.strip_suffix('\r').unwrap_or(line).to_string())
+        .collect();
+    while lines.last().map(|line| line.is_empty()).unwrap_or(false) {
+        lines.pop();
+    }
+    lines
+}
+
+/// ``parameters`` テキストを (pos, neg) に分ける（importer REQ-6.2）。
+pub fn split_a1111(text: &str) -> (String, String) {
+    let mut lines = split_lines(text);
+    if lines.last().map(|line| line.starts_with("Steps:")).unwrap_or(false) {
+        lines.pop();
+    }
+    let index = lines.iter().position(|line| line.starts_with("Negative prompt:"));
+    let Some(index) = index else {
+        return (lines.join("\n"), String::new());
+    };
+    let pos = lines[..index].join("\n");
+    let mut first = lines[index]["Negative prompt:".len()..].to_string();
+    if first.starts_with(' ') {
+        first = first[1..].to_string();
+    }
+    let mut neg_lines = vec![first];
+    neg_lines.extend(lines[index + 1..].iter().cloned());
+    (pos, neg_lines.join("\n"))
+}
+
+/// ``parameters`` 形式テキストか（REQ-6.7 の振り分け用）。
+pub fn looks_like_parameters(text: &str) -> bool {
+    let lines = split_lines(text);
+    if lines.iter().any(|line| line.starts_with("Negative prompt:")) {
+        return true;
+    }
+    lines.last().map(|line| line.starts_with("Steps:")).unwrap_or(false)
+}
+
+/// NovelAI の (pos, neg)。NovelAI と判定できなければ None。
+pub fn novelai_pair(comment_body: &str, description: Option<&str>) -> Option<(String, String)> {
+    let obj = parse_json_object(comment_body)?;
+    if obj.get("prompt").is_none() && obj.get("uc").is_none() {
+        return None;
+    }
+    let pos = match description {
+        Some(text) if !text.is_empty() => Some(text.to_string()),
+        _ => obj
+            .get("prompt")
+            .and_then(Value::as_str)
+            .filter(|text| !text.is_empty())
+            .map(ToString::to_string),
+    }?;
+    let neg = obj
+        .get("uc")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    Some((pos, neg))
+}
+
+/// SwarmUI のパラメータ本体（``sui_image_params`` を持つ JSON のみ）。
+pub fn swarmui_params(body: &str) -> Option<Value> {
+    let obj = parse_json_object(body)?;
+    let inner = obj.get("sui_image_params")?;
+    if inner.is_object() {
+        Some(inner.clone())
+    } else {
+        None
+    }
+}
+
+pub fn swarmui_pair(params: &Value) -> Option<(String, String)> {
+    let pos = params
+        .get("prompt")
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())?;
+    let neg = params
+        .get("negativeprompt")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    Some((pos.to_string(), neg.to_string()))
+}
+
+pub fn invokeai_pair(body: &str) -> Option<(String, String)> {
+    let obj = parse_json_object(body)?;
+    let pos = obj
+        .get("positive_prompt")
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())?;
+    let neg = obj
+        .get("negative_prompt")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    Some((pos.to_string(), neg.to_string()))
+}
+
+#[derive(Debug, Default)]
+pub struct Candidates {
+    pub description: Option<String>,
+    pub novelai: Vec<(String, String)>,
+    pub comfy: Vec<(&'static str, String)>,
+    pub a1111: Vec<String>,
+    pub swarmui: Vec<(String, String)>,
+    pub invokeai: Vec<(String, String)>,
+    pub detected: BTreeSet<&'static str>,
+    pub notes: Vec<&'static str>,
+}
+
+fn dedupe<T: PartialEq + Clone>(items: Vec<T>) -> Vec<T> {
+    let mut out: Vec<T> = Vec::new();
+    for item in items {
+        if !out.contains(&item) {
+            out.push(item);
+        }
+    }
+    out
+}
+
+fn route_parameters(body: &str, cand: &mut Candidates) {
+    if let Some(params) = swarmui_params(body) {
+        cand.detected.insert(SWARMUI);
+        if let Some(pair) = swarmui_pair(&params) {
+            cand.swarmui.push(pair);
+        }
+        return;
+    }
+    if parse_json_object(body).is_some() {
+        cand.notes.push("parameters-json-unknown");
+        return;
+    }
+    if looks_like_parameters(body) {
+        cand.a1111.push(body.to_string());
+    }
+}
+
+/// レコード群を候補へ振り分ける（REQ-6.1 の表＋REQ-6.7 の振り分け）。
+pub fn collect(records: &[Record]) -> Candidates {
+    let mut cand = Candidates::default();
+    for record in records {
+        if record.is_xmp() {
+            continue;
+        }
+        if record.keyword.as_deref() == Some("Description")
+            && record.source == "PngText"
+            && cand.description.is_none()
+            && !record.body.is_empty()
+        {
+            cand.description = Some(record.body.clone());
+        }
+    }
+    for record in records {
+        if record.is_xmp() {
+            continue;
+        }
+        let keyword = record.keyword.as_deref();
+        let source = record.source.as_str();
+        let body = record.body.as_str();
+        match keyword {
+            Some("Comment") if source == "PngText" => {
+                if let Some(obj) = parse_json_object(body) {
+                    if obj.get("prompt").is_some() || obj.get("uc").is_some() {
+                        cand.detected.insert(NOVELAI);
+                        if let Some(pair) = novelai_pair(body, cand.description.as_deref()) {
+                            cand.novelai.push(pair);
+                        }
+                    }
+                }
+            }
+            Some("invokeai_metadata") => {
+                cand.detected.insert(INVOKEAI);
+                if let Some(pair) = invokeai_pair(body) {
+                    cand.invokeai.push(pair);
+                }
+            }
+            Some("parameters") if is_png_parameters_source(source) => {
+                route_parameters(body, &mut cand);
+            }
+            Some("UserComment") if is_exif_source(source) => {
+                if parse_json_object(body).is_some() {
+                    cand.detected.insert(COMFYUI);
+                    cand.comfy.push(("prompt", body.to_string()));
+                    if let Some(params) = swarmui_params(body) {
+                        cand.detected.insert(SWARMUI);
+                        if let Some(pair) = swarmui_pair(&params) {
+                            cand.swarmui.push(pair);
+                        }
+                    }
+                } else if looks_like_parameters(body) {
+                    cand.a1111.push(body.to_string());
+                }
+            }
+            Some("ImageDescription") if is_exif_source(source) => {
+                if looks_like_parameters(body) {
+                    cand.a1111.push(body.to_string());
+                }
+            }
+            Some("Model") if is_exif_source(source) => {
+                if let Some(params) = swarmui_params(body) {
+                    cand.detected.insert(SWARMUI);
+                    if let Some(pair) = swarmui_pair(&params) {
+                        cand.swarmui.push(pair);
+                    }
+                }
+            }
+            _ => {
+                if source == "JpegComment" {
+                    if let Some(params) = swarmui_params(body) {
+                        cand.detected.insert(SWARMUI);
+                        if let Some(pair) = swarmui_pair(&params) {
+                            cand.swarmui.push(pair);
+                        }
+                    } else if looks_like_parameters(body) {
+                        cand.a1111.push(body.to_string());
+                    }
+                }
+            }
+        }
+    }
+    // `prompt` キー（ComfyUI API 形式）と `workflow` を最後にまとめて拾う。
+    for record in records {
+        if record.is_xmp() {
+            continue;
+        }
+        let source = record.source.as_str();
+        if !is_png_parameters_source(source) {
+            continue;
+        }
+        match record.keyword.as_deref() {
+            Some("prompt") => {
+                cand.detected.insert(COMFYUI);
+                if parse_json_object(&record.body).is_some() {
+                    cand.comfy.push(("prompt", record.body.clone()));
+                } else {
+                    cand.notes.push("prompt-not-json");
+                }
+            }
+            Some("workflow") => {
+                cand.detected.insert(COMFYUI);
+                if parse_json_object(&record.body).is_some() {
+                    cand.comfy.push(("workflow", record.body.clone()));
+                } else {
+                    cand.notes.push("workflow-not-json");
+                }
+            }
+            _ => {}
+        }
+    }
+    cand.a1111 = dedupe(cand.a1111);
+    // API 形式（prompt）を UI 形式（workflow）より先に。同じ形式内はレコード順。
+    let prompts: Vec<(&'static str, String)> = cand
+        .comfy
+        .iter()
+        .filter(|(kind, _)| *kind == "prompt")
+        .cloned()
+        .collect();
+    let workflows: Vec<(&'static str, String)> = cand
+        .comfy
+        .iter()
+        .filter(|(kind, _)| *kind != "prompt")
+        .cloned()
+        .collect();
+    cand.comfy = dedupe(prompts.into_iter().chain(workflows).collect());
+    cand
+}

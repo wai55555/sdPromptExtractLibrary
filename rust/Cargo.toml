@@ -1,0 +1,21 @@
+[package]
+name = "prompt_extract"
+version = "0.2.0"
+edition = "2021"
+description = "生成元ごとの pos/neg 抽出（共通ライブラリの Rust 実装）"
+publish = false
+
+[lib]
+name = "prompt_extract"
+path = "src/lib.rs"
+
+[[bin]]
+name = "prompt_extract"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = { version = "1.0", features = ["preserve_order"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
