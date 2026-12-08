@@ -290,10 +290,7 @@ U-L6 対応）は初版に含める。したがって **初版は `0.1.0`** と�
 
 1. **U-L6 の対象外ノード**（`ConditioningAverage` / `ConditioningMultiply` など）を
    どう扱うか。今回は決定内容どおり対象外のまま（未抽出）。
-2. **CR Combine Prompt の空パーツ**（実装ソースとの差）: ソースは
-   `part1 + separator + part2 + ...` と常に区切りを入れるが、本実装は空の
-   パーツを飛ばす。実コーパス 552 ページでは空パーツが 0 件のため差は出ていない。
-   仕様判断待ち（D-16 の所見）。
+2. ~~CR Combine Prompt の空パーツ~~: U-L11（D-17）で決定済み。
 3. **InvokeAI 旧 `sd-metadata`**（U-L8 で対象外）: importer 仕様側のキー確定待ち。
    importer は移行前まで独自実装を持っていたが、移行で落ちた（D-19 の所見）。
 4. **キーワード `sui_image_params` 単体のレコード**: importer の旧経路。実物 0 件。
