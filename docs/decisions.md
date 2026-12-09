@@ -300,6 +300,52 @@ DB コーパスと 13,893 枚の層化抽出に該当は 0 件（D-22 の所見�
   （U-L8 と §6.1 の表）のため移行後に抽出されない。DB コーパスと 13,893 枚の
   層化抽出では該当 0 件だった。扱いは importer 仕様側の判断が必要（未解決）。
 
+## D-23. U-L15（DPRandomGenerator は対応ノードにしない）
+
+仕様書 §9 の U-L15（2026-12-10 決定）をそのまま記録する。実装変更はない。
+
+- DPRandomGenerator（comfyui-dynamicprompts）は対応ノードとして追加せず、
+  未抽出のままにする。
+- 理由: メタデータに残るのは生成文ではなくテンプレートであり、`save_to_metadata` が
+  未設定の実サンプルでは生成文が残らない。テンプレートを pos として抽出すると
+  `prompt_hash` が実際の生成文を指さなくなる。
+- 実サンプル確認（`docs/dprandomgenerator-check.md`）: 36 ページすべてで
+  DPRandomGenerator は pos 側の CLIPTextEncode に直結しているが、
+  `save_to_metadata` は 36/36 が未設定（ノード版 `3f2fff3` に項目自体が無い）。
+  `dynamicprompts` エントリも 0 件。テンプレートは上流の
+  `String Literal (Image Saver)`（同じく未対応）にある。
+- 実装は現状のまま（表に DPRandomGenerator を追加しない）。
+
+## D-24. U-L17（空白は原文保持）と現行実装の根拠
+
+仕様書 §9 の U-L17（2026-12-10 決定）をそのまま記録する。実装変更はない。
+ライブラリは pos/neg を**原文のまま**返し、空白の正規化（trim・改行除去・
+複数空白の圧縮など）を行わない。aiMetaViewer の空白正規化は表示層の差として分離し、
+抽出結果の同一性判定には使わない。
+
+現行実装が原文保持であることの根拠（読み取り確認）:
+
+| 箇所 | 根拠 |
+|---|---|
+| `src/prompt_extract/flat.py` `split_a1111`（L61〜） | 行分割の定義（末尾 `\r` の除去・末尾空行の除去・末尾 `Steps:` 行の除去）と、`Negative prompt:` ラベル直後の空白 1 個の除去だけを行う。pos/neg の本文は `lines.join("\n")` でそのまま返す（trim しない） |
+| `src/prompt_extract/resolver.py` `_fields_text`（L269〜、`texts[0]` を返す L289） | エンコーダのフィールド値をそのまま返す。`text` の前後空白を加工しない |
+| `src/prompt_extract/resolver.py` `_concat`（L344〜） | パーツを区切り文字で `join` するだけで、パーツ本文の trim をしない |
+| `src/prompt_extract/extract.py` `_result`（L50〜、`neg=(neg or "")` L56） | pos/neg をそのまま結果へ渡す。空 neg を `""` にするだけで本文は加工しない |
+| `src/prompt_extract/` の `strip`／`trim` 使用箇所 | `flat.parse_json_object`（JSON 判定前の本文 strip）と `graph.normalize`（JSON 検出前の strip）の 2 箇所のみ。どちらも抽出する pos/neg の文字列には影響しない |
+| Rust `rust/src/flat.rs` `split_a1111`（L47〜）／`resolver.rs` `fields_text`（L271〜）・`concat`（L353〜）／`extract.rs` `result`（L38〜） | Python と同じ。`trim` は `flat.rs` の JSON 判定と `graph.rs` の JSON 検出のみ |
+| テスト | `tests/test_flat.py::A1111SplitTest::test_no_normalization_of_prompt_text`（前後の空白を保持）と `tests/test_comfyui.py::ApiFormatTest::test_no_normalization`（改行・空白を保持）が通る |
+| フィクスチャ | `fixtures/a1111/a1111-parameters-split.json` の neg は末尾に空白を含む（`, 3d, lips, `）まま期待値になっている |
+
+原文保持でない箇所は見つからなかった（trim・改行除去・空白圧縮は無い）。
+
+## D-25. semantics_version は 0.2.1 のまま（U-L15・U-L17 反映時）
+
+U-L15・U-L17 は仕様の記録のみで、抽出結果を変える実装変更を行っていない。
+したがって `semantics_version` は **0.2.1 のまま**とする（D-14・D-19 の規則どおり、
+結果が変わらないため版を上げない）。Python（`src/prompt_extract/version.py`）、
+Rust（`rust/src/version.rs`）、フィクスチャ 42 件の `expected.semantics_version` は
+すべて 0.2.1 で一致している。
+
 ## 決定済み（旧・未解決事項）
 
 仕様書 §9「Phase 1 完了後の決定」で確定した。実装はこの決定に従う。
@@ -326,6 +372,8 @@ DB コーパスと 13,893 枚の層化抽出に該当は 0 件（D-22 の所見�
   `comfyui-prompt-conditioning-concat-both-empty`（合成）。
 - **U-L11（決定 2026-12-08）**: CR Combine Prompt／CR Text Concatenate の空パーツは
   区切り込みで連結し、未接続パーツがあるときだけ未抽出。実装は D-17。
+- **U-L15（決定 2026-12-10）**: DPRandomGenerator は対応ノードにしない（D-23）。
+- **U-L17（決定 2026-12-10）**: 空白は原文保持で確定（D-24）。
 
 ## 未解決事項（残り）
 
