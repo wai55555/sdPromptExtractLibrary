@@ -195,6 +195,49 @@ class DispatchTest(unittest.TestCase):
         self.assertEqual(result.source, "unknown")
         self.assertIsNone(result.pos)
 
+    # --- JPEG COM の NovelAI 設定 JSON ---------------------------------
+    NOVELAI_JSON = '{"prompt": "synthetic pos", "uc": "synthetic neg", "steps": 28, "scale": 5.1}'
+
+    def test_novelai_json_in_jpeg_comment_is_extracted(self):
+        result = extract(records(("JpegComment", None, self.NOVELAI_JSON)))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual((result.pos, result.neg), ("synthetic pos", "synthetic neg"))
+        self.assertEqual(result.provenance["kind"], "novelai.comment_uc")
+
+    def test_novelai_json_without_prompt_is_detected_but_unextracted(self):
+        # 構造確認は通る（設定キー 2 個以上）が prompt が無いので pos は取れない。
+        result = extract(records(("JpegComment", None, '{"uc": "synthetic neg", "steps": 28}')))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual(result.status, "unextracted")
+        self.assertIsNone(result.pos)
+
+    def test_non_novelai_json_in_jpeg_comment_is_not_extracted(self):
+        result = extract(records(("JpegComment", None, '{"foo": "bar"}')))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+    def test_single_setting_key_json_in_jpeg_comment_is_not_novelai(self):
+        # 分類器と同じく設定キーは 2 個以上必要。
+        result = extract(records(("JpegComment", None, '{"steps": 20}')))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+    def test_plain_text_in_jpeg_comment_is_not_novelai(self):
+        result = extract(records(("JpegComment", None, "made with some image editor")))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+    def test_novelai_pack_form_in_jpeg_comment_is_extracted(self):
+        body = '{"Comment": "{\\"prompt\\": \\"nested prompt\\", \\"uc\\": \\"nested uc\\"}", "Description": "pack desc"}'
+        result = extract(records(("JpegComment", None, body)))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual((result.pos, result.neg), ("pack desc", "nested uc"))
+
+    def test_a1111_marked_jpeg_comment_keeps_a1111(self):
+        result = extract(records(("JpegComment", None, "p\nNegative prompt: n\nSteps: 1")))
+        self.assertEqual(result.source, A1111)
+        self.assertEqual((result.pos, result.neg), ("p", "n"))
+
 
 if __name__ == "__main__":
     unittest.main()

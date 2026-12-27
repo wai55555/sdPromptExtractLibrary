@@ -72,6 +72,61 @@ pub fn looks_like_parameters(text: &str) -> bool {
     lines.last().map(|line| line.starts_with("Steps:")).unwrap_or(false)
 }
 
+/// 分類器（sdMetaImageSorter）の NovelAI 設定 JSON 判定と同じキー集合。
+pub const NOVELAI_SETTING_KEYS: [&str; 12] = [
+    "uc",
+    "sampler",
+    "scale",
+    "seed",
+    "steps",
+    "strength",
+    "noise",
+    "noise_schedule",
+    "sm",
+    "sm_dyn",
+    "n_samples",
+    "cfg_rescale",
+];
+
+/// NovelAI 設定 JSON の構造確認（JPEG COM 用。分類器と同じ条件）。
+///
+/// - 設定キー（[`NOVELAI_SETTING_KEYS`]）を 2 個以上持つ JSON オブジェクト、または
+/// - `Comment`（文字列）と `Description` を持つパック形式。
+pub fn is_novelai_settings_json(body: &str) -> bool {
+    let Some(obj) = parse_json_object(body) else {
+        return false;
+    };
+    let matched = NOVELAI_SETTING_KEYS
+        .iter()
+        .filter(|key| obj.get(**key).is_some())
+        .count();
+    if matched >= 2 {
+        return true;
+    }
+    obj.get("Comment").map(Value::is_string).unwrap_or(false)
+        && obj.get("Description").is_some()
+}
+
+/// JPEG COM の NovelAI 設定 JSON から (pos, neg) を作る。
+///
+/// 既存の [`novelai_pair`] を再利用する。通常は本文自身が設定 JSON
+/// （`prompt`／`uc`）。パック形式（`Comment` が JSON 文字列 ＋ `Description`）では、
+/// `Comment` を設定 JSON、`Description` を pos として扱う。
+pub fn novelai_comment_pair(body: &str) -> Option<(String, String)> {
+    let obj = parse_json_object(body)?;
+    if obj.get("prompt").is_some() || obj.get("uc").is_some() {
+        return novelai_pair(body, None);
+    }
+    if let Some(Value::String(nested)) = obj.get("Comment") {
+        let description = obj
+            .get("Description")
+            .and_then(Value::as_str)
+            .filter(|text| !text.is_empty());
+        return novelai_pair(nested, description);
+    }
+    None
+}
+
 /// NovelAI の (pos, neg)。NovelAI と判定できなければ None。
 pub fn novelai_pair(comment_body: &str, description: Option<&str>) -> Option<(String, String)> {
     let obj = parse_json_object(comment_body)?;
@@ -240,7 +295,14 @@ pub fn collect(records: &[Record]) -> Candidates {
             }
             _ => {
                 if source == "JpegComment" {
-                    if let Some(params) = swarmui_params(body) {
+                    // NovelAI 設定 JSON の COM（分類器と同じ構造確認を通過したものだけ）。
+                    // それ以外の COM（通常テキスト・他形式の JSON・A1111 形式）は従来どおり。
+                    if is_novelai_settings_json(body) {
+                        cand.detected.insert(NOVELAI);
+                        if let Some(pair) = novelai_comment_pair(body) {
+                            cand.novelai.push(pair);
+                        }
+                    } else if let Some(params) = swarmui_params(body) {
                         cand.detected.insert(SWARMUI);
                         if let Some(pair) = swarmui_pair(&params) {
                             cand.swarmui.push(pair);

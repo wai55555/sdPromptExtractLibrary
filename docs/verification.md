@@ -153,6 +153,15 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
   そのケースは合成フィクスチャ `comfyui-workflow-cr-text-concat-widget-order` で固定した。
 - U-L12 の実装前後で DB コーパスの抽出結果は変わらない（§6 の 841/0/0 と同一）。
 
+## 8. JPEG COM の NovelAI 設定 JSON 対応（0.2.2）
+
+| 項目 | 結果 |
+|---|---|
+| Python 適合 | **OK 43/43（semantics_version=0.2.2）** |
+| Rust 適合 | **OK 43/43（0.2.2）**、`cargo test` の JPEG COM テスト 7 件 OK |
+| 実物確認（読み取りのみ） | `E:\download\jav\260829\mallangmallang2 August 2026\Ibuki Chikan 0803\NovelAI_img` の JPEG **30 件**すべてで pos/neg が抽出できた（ファイルの移動・変更なし） |
+| 既存挙動 | NovelAI JSON でない COM（通常テキスト・他形式 JSON・A1111 形式）は従来どおり |
+
 ## 再現方法
 
 相互検証はリポジトリ外の一時スクリプトで行った（実画像とダンプはリポジトリに

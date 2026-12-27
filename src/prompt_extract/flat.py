@@ -100,6 +100,57 @@ def looks_like_parameters(text: str) -> bool:
 # NovelAI（REQ-6.1）
 # --------------------------------------------------------------------------
 
+#: 分類器（sdMetaImageSorter）の NovelAI 設定 JSON 判定と同じキー集合。
+NOVELAI_SETTING_KEYS = (
+    "uc",
+    "sampler",
+    "scale",
+    "seed",
+    "steps",
+    "strength",
+    "noise",
+    "noise_schedule",
+    "sm",
+    "sm_dyn",
+    "n_samples",
+    "cfg_rescale",
+)
+
+
+def is_novelai_settings_json(body: str) -> bool:
+    """NovelAI 設定 JSON の構造確認（JPEG COM 用。分類器と同じ条件）。
+
+    - 設定キー（``NOVELAI_SETTING_KEYS``）を 2 個以上持つ JSON オブジェクト、または
+    - ``Comment``（文字列）と ``Description`` を持つパック形式。
+    """
+    obj = parse_json_object(body)
+    if obj is None:
+        return False
+    if sum(1 for key in NOVELAI_SETTING_KEYS if key in obj) >= 2:
+        return True
+    return isinstance(obj.get("Comment"), str) and "Description" in obj
+
+
+def novelai_comment_pair(body: str) -> tuple[str, str] | None:
+    """JPEG COM の NovelAI 設定 JSON から (pos, neg) を作る。
+
+    既存の ``novelai_pair`` を再利用する。通常は本文自身が設定 JSON
+    （``prompt``／``uc``）。パック形式（``Comment`` が JSON 文字列 ＋
+    ``Description``）では、``Comment`` を設定 JSON、``Description`` を pos として扱う。
+    """
+    obj = parse_json_object(body)
+    if obj is None:
+        return None
+    if "prompt" in obj or "uc" in obj:
+        return novelai_pair(body, None)
+    nested = obj.get("Comment")
+    if isinstance(nested, str):
+        description = obj.get("Description")
+        description = description if isinstance(description, str) and description != "" else None
+        return novelai_pair(nested, description)
+    return None
+
+
 def novelai_pair(comment_body: str, description: str | None) -> tuple[str, str] | None:
     """NovelAI の (pos, neg)。NovelAI と判定できなければ None。
 
@@ -252,6 +303,14 @@ def collect(records: tuple[Record, ...]) -> Candidates:
 
         # --- JPEG COM --------------------------------------------------
         elif record.source == "JpegComment":
+            # NovelAI 設定 JSON の COM（分類器と同じ構造確認を通過したものだけ）。
+            # それ以外の COM（通常テキスト・他形式の JSON・A1111 形式）は従来どおり。
+            if is_novelai_settings_json(body):
+                cand.detected.add(NOVELAI)
+                pair = novelai_comment_pair(body)
+                if pair is not None:
+                    cand.novelai.append(pair)
+                continue
             params = swarmui_params(body)
             if params is not None:
                 cand.detected.add(SWARMUI)

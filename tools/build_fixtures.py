@@ -156,6 +156,13 @@ def _records_from_sidecar(entry: dict) -> list[Record]:
     return records
 
 
+def _records_from_inline(entry: dict) -> list[Record]:
+    return [
+        Record(source=item["source"], keyword=item.get("keyword"), body=item["body"])
+        for item in entry["inline_records"]
+    ]
+
+
 def _records_from_graph(entry: dict) -> list[Record]:
     graph = entry["graph"]
     return [Record(source="PngText", keyword=graph["kind"],
@@ -263,6 +270,8 @@ def build(entry: dict, index: dict[str, dict]) -> dict:
         records = _records_from_ltx(entry)
     elif "graph" in entry:
         records = _records_from_graph(entry)
+    elif "inline_records" in entry:
+        records = _records_from_inline(entry)
     elif "sidecar" in entry:
         records = _records_from_sidecar(entry)
     else:

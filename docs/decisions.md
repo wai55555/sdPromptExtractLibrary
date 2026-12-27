@@ -1,7 +1,7 @@
 # 実装上の判断（decisions）
 
 - 対象：`docs/prompt-extract-library-spec.md` v0.1（REQ-L1〜L14）
-- semantics_version：初版 0.1.0、現行 **0.2.1**（D-18・D-19）
+- semantics_version：初版 0.1.0、現行 **0.2.2**（D-18・D-19・D-30）
 
 仕様 `docs/prompt-extract-library-spec.md` が決めていない点、または仕様の記述だけ
 では実装が一意に決まらない点について、採用した判断と理由を残す。仕様の変更が
@@ -394,6 +394,33 @@ U-L20 の反映時も同じ（**0.2.1 のまま**、D-29）。
 `semantics_version` の扱い: 本 dispatch は記録のみで実装変更がないため
 **0.2.1 のまま**（D-25 の追記を参照）。Python・Rust・フィクスチャ 42 件の版表示は
 0.2.1 で一致している。
+
+## D-30. JPEG COM の NovelAI 設定 JSON 対応（0.2.2）
+
+JPEG の COM（0xFE）本文が NovelAI 設定 JSON のときに、PNG の `Comment` JSON と
+同じ扱いで pos/neg を抽出するようにした（実装: `flat.collect` の `JpegComment` 経路）。
+
+- 判定条件は分類器（sdMetaImageSorter）と同じ構造確認に揃えた:
+  - 設定キー（`uc` / `sampler` / `scale` / `seed` / `steps` / `strength` / `noise` /
+    `noise_schedule` / `sm` / `sm_dyn` / `n_samples` / `cfg_rescale`）を 2 個以上持つ、または
+  - `Comment`（文字列）と `Description` を持つパック形式。
+- 抽出は既存の NovelAI JSON 解析（`novelai_pair`）を再利用する。pos は `prompt`
+  （パック形式では `Description`）、neg は `uc`。`provenance.kind` は既存の
+  `novelai.comment_uc` / `novelai.comment_prompt` をそのまま使う。
+- NovelAI 設定 JSON でない COM（通常テキスト・他形式の JSON・A1111 形式・SwarmUI）の
+  既存挙動は変えない。
+- 公開 API のシグネチャ・戻り値の意味は変えていない（抽出対象の追加のみ）。
+- 実物確認（読み取りのみ）: `Ibuki Chikan 0803/NovelAI_img` の JPEG 30 件すべてで
+  pos/neg が抽出できた（ファイルの移動・変更なし）。
+- `semantics_version`: **0.2.1 → 0.2.2**（抽出結果が変わる変更のため REQ-L14 に従い
+  パッチ版を上げる）。Python・Rust・フィクスチャ 43 件の版表示を 0.2.2 に統一。
+  タグ・リリース・CHANGELOG は本リポジトリに運用が無いため行っていない。
+- 利用側（sdGalleryImporter）: パス依存（`../sdPromptExtractLibrary/rust`）のため
+  依存指定の変更は不要。ビルド時に `Cargo.lock` の版が 0.2.2 に更新される
+  （利用側での再ビルドとテスト再実行が必要）。
+- 仕様書 §3 はフラット形式の規範を importer §6.1〜§6.3・§6.7 に委ねている。
+  importer 仕様 §6.7 の COM の記述（A1111 形式のみ）には NovelAI COM の記載が
+  無いため、仕様側の追記は利用側の判断とする（本 dispatch では仕様書は未変更）。
 
 ## 決定済み（旧・未解決事項）
 
