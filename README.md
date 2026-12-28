@@ -10,7 +10,7 @@
 - 実装：Python（Phase 1）と Rust（Phase 2、`rust/`）。JavaScript（aiMetaViewer）は
   Phase 3。Rust は importer の §6 実装を置き換える（`sdGalleryImporter` が
   `rust/` をパス依存で使う）。
-- **semantics_version：初版 `0.1.0`、現行 `0.2.2`**（Phase 2 の移行で意味論が
+- **semantics_version：初版 `0.1.0`、現行 `0.2.3`**（Phase 2 の移行で意味論が
   変わるため D-18 で更新。`src/prompt_extract/version.py`、`rust/src/version.rs`、
   `fixtures/*/*.json` の `expected.semantics_version` が同じ値）。
 - 進捗：Phase 0（実サンプル棚卸し＋フィクスチャ初版）と Phase 1（Python 実装＋
@@ -40,7 +40,7 @@ result.neg                # 無ければ空文字列
 result.status             # 'extracted' / 'unextracted'
 result.provenance         # {'kind': 'novelai.comment_uc'}
 result.unconnected_texts  # 役割を決められなかったテキスト
-result.semantics_version  # '0.2.2'
+result.semantics_version  # '0.2.3'
 ```
 
 `extract_dict([...])` は同じ内容を仕様 §1.3 の dict 構造で返す。dict のレコード
@@ -61,7 +61,7 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 | `status` | `extracted`（pos が取れた）／`unextracted` |
 | `provenance` | `{"kind": ...}`＋未抽出理由 `reason`、複数アンカーの `anchors` |
 | `unconnected_texts` | 役割を決められなかったテキストノードの本文（推測で埋めない） |
-| `semantics_version` | 抽出意味論の版（現在 `0.2.2`） |
+| `semantics_version` | 抽出意味論の版（現在 `0.2.3`） |
 
 ## 仕組み（要点）
 

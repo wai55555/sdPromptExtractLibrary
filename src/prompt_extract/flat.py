@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 
-from .graph import strict_json_loads
+from .graph import JSON_WHITESPACE, strict_json_loads
 from .records import PNG_PARAMETERS_SOURCES, Record
 
 #: 生成元の識別子（REQ-L2）。
@@ -34,15 +34,19 @@ PRIORITY = (NOVELAI, COMFYUI, A1111, SWARMUI, INVOKEAI)
 # --------------------------------------------------------------------------
 
 def parse_json_object(text: str) -> dict | None:
-    """本文が JSON オブジェクトなら dict、そうでなければ None。"""
+    """本文が JSON オブジェクトなら dict、そうでなければ None。
+
+    例外は投げない（REQ-L4）。深くネストした JSON で ``json`` が RecursionError を
+    出す場合も「解析できない」として None を返す。
+    """
     if not isinstance(text, str):
         return None
-    stripped = text.strip()
+    stripped = text.strip(JSON_WHITESPACE)
     if not stripped.startswith("{"):
         return None
     try:
         value = strict_json_loads(stripped)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return None
     return value if isinstance(value, dict) else None
 
@@ -142,7 +146,11 @@ def novelai_comment_pair(body: str) -> tuple[str, str] | None:
     if obj is None:
         return None
     if "prompt" in obj or "uc" in obj:
-        return novelai_pair(body, None)
+        pair = novelai_pair(body, None)
+        if pair is not None:
+            return pair
+        # トップレベルの prompt が空などで pair にならない場合は、パック形式
+        # （Comment が JSON 文字列＋Description）へフォールスルーする。
     nested = obj.get("Comment")
     if isinstance(nested, str):
         description = obj.get("Description")

@@ -159,8 +159,18 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
 |---|---|
 | Python 適合 | **OK 43/43（semantics_version=0.2.2）** |
 | Rust 適合 | **OK 43/43（0.2.2）**、`cargo test` の JPEG COM テスト 7 件 OK |
-| 実物確認（読み取りのみ） | `E:\download\jav\260829\mallangmallang2 August 2026\Ibuki Chikan 0803\NovelAI_img` の JPEG **30 件**すべてで pos/neg が抽出できた（ファイルの移動・変更なし） |
+| 実物確認（読み取りのみ） | NovelAI 分類フォルダ内の JPEG **30 件**すべてで pos/neg が抽出できた（ファイルの移動・変更なし） |
 | 既存挙動 | NovelAI JSON でない COM（通常テキスト・他形式 JSON・A1111 形式）は従来どおり |
+
+## 9. レビュー修正の検証（0.2.3）
+
+| 項目 | 結果 |
+|---|---|
+| Python 適合 | **OK 43/43（semantics_version=0.2.3）** |
+| Rust 適合 | **OK 43/43（0.2.3）** |
+| 深いネストの JSON（10,000 段） | Python・Rust とも例外なしで未抽出（unknown） |
+| パック形式フォールスルー | トップの prompt が空でもパック形式から pos/neg を抽出 |
+| JSON 境界（1e999・単独サロゲート・`\x1c` 先頭） | Python・Rust とも拒否（unknown） |
 
 ## 再現方法
 

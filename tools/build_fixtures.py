@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from prompt_extract import SEMANTICS_VERSION  # noqa: E402
 from prompt_extract import table  # noqa: E402
 from prompt_extract.extract import extract_dict  # noqa: E402
-from prompt_extract.records import Record  # noqa: E402
+from prompt_extract.records import SOURCES, Record  # noqa: E402
 
 MANIFEST = Path(__file__).resolve().parent / "fixture_manifest.json"
 DUMPS = [Path("/tmp/cand2.jsonl"), Path("/tmp/pick_flat.jsonl"), Path("/tmp/dl_hits.jsonl")]
@@ -156,11 +156,28 @@ def _records_from_sidecar(entry: dict) -> list[Record]:
     return records
 
 
+_INLINE_KEYS = {"source", "keyword", "body"}
+
+
 def _records_from_inline(entry: dict) -> list[Record]:
-    return [
-        Record(source=item["source"], keyword=item.get("keyword"), body=item["body"])
-        for item in entry["inline_records"]
-    ]
+    """インラインのレコード列。source の typo や未知キーは黙って通さない。"""
+    out: list[Record] = []
+    for item in entry["inline_records"]:
+        if not isinstance(item, dict):
+            raise SystemExit("inline_records: each record must be an object")
+        extra = set(item) - _INLINE_KEYS
+        if extra:
+            raise SystemExit(f"inline_records: unknown key(s) {sorted(extra)}")
+        if item.get("source") not in SOURCES:
+            raise SystemExit(f"inline_records: unknown source {item.get('source')!r}")
+        body = item.get("body")
+        if not isinstance(body, str):
+            raise SystemExit("inline_records: body must be a string")
+        keyword = item.get("keyword")
+        if keyword is not None and not isinstance(keyword, str):
+            raise SystemExit("inline_records: keyword must be a string or null")
+        out.append(Record(source=item["source"], keyword=keyword, body=body))
+    return out
 
 
 def _records_from_graph(entry: dict) -> list[Record]:

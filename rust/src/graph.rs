@@ -198,7 +198,8 @@ fn from_ui(obj: &Value) -> Option<Graph> {
 
 /// ``prompt`` / ``workflow`` の生テキストを正規化する。解析できなければ None。
 pub fn normalize(kind: &str, body: &str) -> Option<Graph> {
-    let text = body.trim();
+    // JSON の空白（RFC 8259）だけを落とす（Python 実装と境界をそろえる）。
+    let text = body.trim_matches(|c| matches!(c, ' ' | '\t' | '\r' | '\n'));
     if !text.starts_with('{') {
         return None;
     }

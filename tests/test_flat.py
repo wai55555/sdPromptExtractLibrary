@@ -238,6 +238,51 @@ class DispatchTest(unittest.TestCase):
         self.assertEqual(result.source, A1111)
         self.assertEqual((result.pos, result.neg), ("p", "n"))
 
+    def test_pack_form_is_used_when_top_level_prompt_is_empty(self):
+        # トップの prompt が空で pair にならない場合は、パック形式へフォールスルー。
+        body = ('{"prompt":"","uc":"top","Comment":"{\\"prompt\\":\\"nested\\",'
+                '\\"uc\\":\\"n\\"}","Description":"desc"}')
+        result = extract(records(("JpegComment", None, body)))
+        self.assertEqual(result.source, NOVELAI)
+        self.assertEqual((result.pos, result.neg), ("desc", "n"))
+
+    def test_deeply_nested_json_does_not_raise(self):
+        # REQ-L4: 解析できない本文で例外を投げない（深いネストの RecursionError も含む）。
+        body = '{"prompt":"p","uc":"n","steps":1,"x":' + "[" * 10000 + "]" * 10000 + "}"
+        result = extract(records(("JpegComment", None, body)))
+        self.assertEqual(result.status, "unextracted")
+        self.assertIsNone(result.pos)
+
+    def test_deeply_nested_json_in_png_comment_and_prompt_does_not_raise(self):
+        deep = "[" * 10000 + "]" * 10000
+        for source, keyword, body in (
+            ("PngText", "Comment", '{"prompt":"p","uc":"n","steps":1,"x":' + deep + "}"),
+            ("PngText", "prompt", '{"1":{"class_type":"KSampler","inputs":{"positive":' + deep + "}}}"),
+        ):
+            result = extract(records((source, keyword, body)))
+            self.assertEqual(result.status, "unextracted")
+            self.assertIsNone(result.pos)
+
+    def test_non_finite_number_is_rejected(self):
+        # serde_json と同じ境界（1e999 は有限でないので解析できない）。
+        result = extract(records(("JpegComment", None, '{"steps": 1e999, "scale": 1}')))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+    def test_lone_surrogate_is_rejected(self):
+        result = extract(records(("JpegComment", None, '{"prompt":"\\ud800","uc":"n"}')))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
+    def test_non_json_whitespace_prefix_is_rejected(self):
+        # JSON の空白（space/tab/CR/LF）以外を先頭に許さない（serde_json と同じ境界）。
+        result = extract(records((
+            "JpegComment", None,
+            '\x1c{"prompt":"p","uc":"n","steps":1,"seed":2}',
+        )))
+        self.assertEqual(result.source, "unknown")
+        self.assertIsNone(result.pos)
+
 
 if __name__ == "__main__":
     unittest.main()

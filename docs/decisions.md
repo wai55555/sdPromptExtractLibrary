@@ -1,7 +1,7 @@
 # 実装上の判断（decisions）
 
 - 対象：`docs/prompt-extract-library-spec.md` v0.1（REQ-L1〜L14）
-- semantics_version：初版 0.1.0、現行 **0.2.2**（D-18・D-19・D-30）
+- semantics_version：初版 0.1.0、現行 **0.2.3**（D-18・D-19・D-30・D-31）
 
 仕様 `docs/prompt-extract-library-spec.md` が決めていない点、または仕様の記述だけ
 では実装が一意に決まらない点について、採用した判断と理由を残す。仕様の変更が
@@ -421,6 +421,30 @@ JPEG の COM（0xFE）本文が NovelAI 設定 JSON のときに、PNG の `Comm
 - 仕様書 §3 はフラット形式の規範を importer §6.1〜§6.3・§6.7 に委ねている。
   importer 仕様 §6.7 の COM の記述（A1111 形式のみ）には NovelAI COM の記載が
   無いため、仕様側の追記は利用側の判断とする（本 dispatch では仕様書は未変更）。
+
+## D-31. レビュー修正（0.2.3）
+
+JPEG COM NovelAI JSON 対応（0.2.2）へのレビュー指摘を反映した。
+
+- **P2-1 深いネストの JSON で RecursionError が漏れる**: `flat.parse_json_object` と
+  `graph.normalize` で `RecursionError` も捕捉し、None（解析できない）として扱う
+  （REQ-L4「例外で呼び出し側の処理全体を止めない」）。Rust は serde_json の再帰上限で
+  従来から unknown として処理しており、Py/Rust が一致した。
+- **P3-1 パック形式へのフォールスルー**: `novelai_comment_pair` で、トップレベルの
+  `prompt` が空などで pair にならない場合に、パック形式（`Comment` が JSON 文字列＋
+  `Description`）の解析へフォールスルーするようにした（Python・Rust 両方）。
+- **P3-2 必須ケース**: `tests/test_fixtures.py` の必須フィクスチャ一覧に
+  `jpeg-com-novelai-json` を追加した。
+- **P3-3 inline_records の検証**: `tools/build_fixtures.py` の `_records_from_inline` で
+  source（`SOURCES` 所属）と未知キーを検証し、誤りは SystemExit にする。
+- **P3-4 JSON の厳密さの境界**: Python を serde_json と同じ境界に合わせた（`1e999` 相当の
+  非有限数、単独サロゲート、JSON 空白以外の先頭文字（`\x1c` 等）を拒否）。
+  先頭の strip は JSON の空白（space/tab/CR/LF）だけに限定した（Python・Rust 両方）。
+- **P3-5 検証文書のパス**: `docs/verification.md` の新規行から私的なフルパスを落とし、
+  件数と結果だけを残した。
+- `semantics_version`: **0.2.2 → 0.2.3**（抽出結果が変わるのは P3-1 のフォールスルーと
+  P3-4 の境界変更、P2-1 の例外→未抽出。REQ-L14 に従いパッチ版を上げる）。
+  Python・Rust・フィクスチャ 43 件の版表示を 0.2.3 に統一。
 
 ## 決定済み（旧・未解決事項）
 

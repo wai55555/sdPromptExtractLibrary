@@ -65,6 +65,7 @@ class FixtureConformanceTest(unittest.TestCase):
             "comfyui-prompt-cr-combine-prompt",
             "comfyui-prompt-ksampler-inspire",
             "comfyui-prompt-multi-anchor-unresolved",
+            "jpeg-com-novelai-json",
             # aiMetaViewer の既存回帰フィクスチャ
             "aimv-plain-clip-text-encode",
             "aimv-ltx-api-cfgguider",

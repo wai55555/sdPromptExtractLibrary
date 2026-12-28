@@ -11,9 +11,14 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 
 from . import table
+
+#: JSON の空白（RFC 8259 の ws）。Unicode の空白全般は strip しない
+#: （serde_json は JSON の空白しか受け付けないため、境界をそろえる）。
+JSON_WHITESPACE = " \t\r\n"
 
 
 def _reject_constant(value):
@@ -27,9 +32,37 @@ def _reject_constant(value):
     raise ValueError(f"non-standard JSON constant: {value}")
 
 
+def _strict_float(text: str) -> float:
+    """有限でない数値（``1e999`` など）を拒否する（serde_json と同じ境界）。"""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number: {text}")
+    return value
+
+
+def _validate_strings(value) -> None:
+    """文字列に単独サロゲートが含まれていないか確認する（serde_json と同じ境界）。"""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError as error:
+                raise ValueError("invalid surrogate in JSON string") from error
+        elif isinstance(item, dict):
+            for key, nested in item.items():
+                stack.append(key)
+                stack.append(nested)
+        elif isinstance(item, list):
+            stack.extend(item)
+
+
 def strict_json_loads(text: str):
-    """非標準定数を拒否する ``json.loads``。"""
-    return json.loads(text, parse_constant=_reject_constant)
+    """非標準定数・非有限数・単独サロゲートを拒否する ``json.loads``。"""
+    value = json.loads(text, parse_constant=_reject_constant, parse_float=_strict_float)
+    _validate_strings(value)
+    return value
 
 
 @dataclass(frozen=True)
@@ -186,12 +219,12 @@ def normalize(kind: str, body: str) -> Graph | None:
     """
     if not isinstance(body, str):
         return None
-    text = body.strip()
+    text = body.strip(JSON_WHITESPACE)
     if not text.startswith("{"):
         return None
     try:
         obj = strict_json_loads(text)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return None
     if not isinstance(obj, dict):
         return None

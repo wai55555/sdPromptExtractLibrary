@@ -20,7 +20,9 @@ pub const PRIORITY: [&str; 5] = [NOVELAI, COMFYUI, A1111, SWARMUI, INVOKEAI];
 
 /// 本文が JSON オブジェクトなら Value、そうでなければ None。
 pub fn parse_json_object(text: &str) -> Option<Value> {
-    let stripped = text.trim();
+    // JSON の空白（RFC 8259）だけを落とす。Unicode 空白全般は落とさない
+    // （Python 実装の strip と境界をそろえる）。
+    let stripped = text.trim_matches(|c| matches!(c, ' ' | '\t' | '\r' | '\n'));
     if !stripped.starts_with('{') {
         return None;
     }
@@ -115,7 +117,11 @@ pub fn is_novelai_settings_json(body: &str) -> bool {
 pub fn novelai_comment_pair(body: &str) -> Option<(String, String)> {
     let obj = parse_json_object(body)?;
     if obj.get("prompt").is_some() || obj.get("uc").is_some() {
-        return novelai_pair(body, None);
+        if let Some(pair) = novelai_pair(body, None) {
+            return Some(pair);
+        }
+        // トップレベルの prompt が空などで pair にならない場合は、パック形式
+        // （Comment が JSON 文字列＋Description）へフォールスルーする。
     }
     if let Some(Value::String(nested)) = obj.get("Comment") {
         let description = obj

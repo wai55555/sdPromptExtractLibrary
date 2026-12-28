@@ -16,7 +16,7 @@ class DocumentationTest(unittest.TestCase):
             self.assertIn(SEMANTICS_VERSION, text, name)
 
     def test_version_is_in_code_and_output(self):
-        self.assertEqual(SEMANTICS_VERSION, "0.2.2")
+        self.assertEqual(SEMANTICS_VERSION, "0.2.3")
         self.assertEqual(extract([]).semantics_version, SEMANTICS_VERSION)
 
     def test_version_is_in_every_fixture(self):
