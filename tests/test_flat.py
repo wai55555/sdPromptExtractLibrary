@@ -283,6 +283,44 @@ class DispatchTest(unittest.TestCase):
         self.assertEqual(result.source, "unknown")
         self.assertIsNone(result.pos)
 
+    def test_unicode_whitespace_prefix_and_trailing_are_rejected(self):
+        body = '{"prompt":"p","uc":"n","steps":1,"seed":2}'
+        for text in ("\u00a0" + body, "\u3000" + body, body + "\u00a0"):
+            result = extract(records(("JpegComment", None, text)))
+            self.assertEqual(result.source, "unknown", repr(text[:2]))
+            self.assertIsNone(result.pos)
+        # 末尾の JSON 空白（space）は許容される。
+        ok = extract(records(("JpegComment", None, body + " ")))
+        self.assertEqual((ok.source, ok.pos), (NOVELAI, "p"))
+
+    def test_unicode_whitespace_prefix_on_prompt_path_is_unextracted(self):
+        # graph 経路では source は comfyui（生成元は判定できる）、pos は取れない。
+        result = extract(records((
+            "PngText", "prompt",
+            "\u00a0" + '{"1":{"class_type":"KSampler","inputs":{}}}',
+        )))
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual(result.status, "unextracted")
+
+    def test_json_depth_boundary_matches_serde(self):
+        # serde_json の上限（コンテナ 127 段）に合わせる。root object + 配列 d 段。
+        def body(depth):
+            return ('{"prompt":"p","uc":"n","steps":1,"x":'
+                    + "[" * depth + "]" * depth + "}")
+        accepted = extract(records(("JpegComment", None, body(126))))
+        self.assertEqual((accepted.source, accepted.status), (NOVELAI, "extracted"))
+        rejected = extract(records(("JpegComment", None, body(127))))
+        self.assertEqual((rejected.source, rejected.status), ("unknown", "unextracted"))
+
+    def test_integer_range_boundary_matches_serde(self):
+        # f64 で有限に収まらない整数は拒否（10^400）。収まる整数（10^22）は受理。
+        huge = '{"prompt":"p","uc":"n","steps":1,"seed":1' + "0" * 400 + "}"
+        r1 = extract(records(("JpegComment", None, huge)))
+        self.assertEqual((r1.source, r1.status), ("unknown", "unextracted"))
+        ok = "{\"prompt\":\"p\",\"uc\":\"n\",\"steps\":1,\"seed\":10000000000000000000000}"
+        r2 = extract(records(("JpegComment", None, ok)))
+        self.assertEqual((r2.source, r2.pos), (NOVELAI, "p"))
+
 
 if __name__ == "__main__":
     unittest.main()

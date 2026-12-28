@@ -1,9 +1,10 @@
 """ドキュメントと版の一致テスト（完了条件：semantics_version が doc と出力の両方にある）。"""
 
 import json
+import re
 import unittest
 
-from prompt_extract import SEMANTICS_VERSION, extract
+from prompt_extract import SEMANTICS_VERSION, __version__, extract
 from prompt_extract.conformance import load_fixtures, repo_root
 
 DOCS = ("README.md", "docs/phase0-inventory.md", "docs/decisions.md")
@@ -16,8 +17,20 @@ class DocumentationTest(unittest.TestCase):
             self.assertIn(SEMANTICS_VERSION, text, name)
 
     def test_version_is_in_code_and_output(self):
-        self.assertEqual(SEMANTICS_VERSION, "0.2.3")
+        self.assertEqual(SEMANTICS_VERSION, "0.2.4")
         self.assertEqual(extract([]).semantics_version, SEMANTICS_VERSION)
+
+    def test_package_and_crate_versions_match(self):
+        # パッケージ版（Python）・クレート版（Rust）も semantics_version に揃える。
+        self.assertEqual(__version__, SEMANTICS_VERSION)
+        pyproject = (repo_root() / "pyproject.toml").read_text(encoding="utf-8")
+        py_match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
+        self.assertIsNotNone(py_match)
+        self.assertEqual(py_match.group(1), SEMANTICS_VERSION)
+        cargo = (repo_root() / "rust" / "Cargo.toml").read_text(encoding="utf-8")
+        cargo_match = re.search(r'(?m)^version = "([^"]+)"', cargo)
+        self.assertIsNotNone(cargo_match)
+        self.assertEqual(cargo_match.group(1), SEMANTICS_VERSION)
 
     def test_version_is_in_every_fixture(self):
         for path, fixture in load_fixtures():

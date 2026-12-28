@@ -44,6 +44,40 @@ class InlineRecordsValidationTest(unittest.TestCase):
                 ],
             })
 
+    def test_missing_keyword_key_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"source": "JpegComment", "body": "{}"}],
+            })
+
+    def test_missing_source_or_body_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"keyword": None, "body": "{}"}],
+            })
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"source": "JpegComment", "keyword": None}],
+            })
+
+    def test_non_string_source_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"source": ["JpegComment"], "keyword": None, "body": "{}"}],
+            })
+
+    def test_keyword_type_is_validated(self):
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"source": "JpegComment", "keyword": 1, "body": "{}"}],
+            })
+
+    def test_inline_records_must_be_list_of_objects(self):
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({"inline_records": "not-a-list"})
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({"inline_records": ["not-an-object"]})
+
     def test_body_must_be_string(self):
         with self.assertRaises(SystemExit):
             self.module._records_from_inline({

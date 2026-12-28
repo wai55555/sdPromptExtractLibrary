@@ -362,7 +362,7 @@ class Resolver:
             values.append(text)
         if not present:
             return None
-        delimiter = self._delimiter(node, spec)
+        delimiter = self._delimiter(node, spec, depth)
         if delimiter is None:
             return None
         self.used.add(node_id)
@@ -383,13 +383,18 @@ class Resolver:
             names.sort()
         return names
 
-    def _delimiter(self, node: dict, spec: table.NodeSpec) -> str | None:
+    def _delimiter(self, node: dict, spec: table.NodeSpec, depth: int = 0) -> str | None:
         key = spec.delimiter_field
         if not key:
             return spec.default_delimiter
         raw = node["inputs"].get(key)
         if isinstance(raw, tuple):
-            raw = self._text(raw)
+            # 深さを引き継ぐ（0 に戻すと区切り入力の循環で上限が効かない）。
+            text = self._text(raw, depth + 1)
+            if text is None:
+                # 区切りが未解決（循環・未対応ノード等）なら連結結果も決めない。
+                return None
+            raw = text
         if isinstance(raw, str):
             if spec.class_type == "Text Concatenate (JPS)":
                 return NAMED_DELIMITERS.get(raw.lower(), raw)
@@ -436,7 +441,7 @@ class Resolver:
                     values.append(text)
             if not values:
                 return []
-            delimiter = self._delimiter(node, spec)
+            delimiter = self._delimiter(node, spec, 0)
             return [] if delimiter is None else [delimiter.join(values)]
         if spec.kind == table.DYNAMIC:
             raw = node["inputs"].get("populated_text")

@@ -378,21 +378,29 @@ impl<'a> Resolver<'a> {
         if !present {
             return None;
         }
-        let delimiter = self.delimiter(node, spec)?;
+        let delimiter = self.delimiter(node, spec, depth)?;
         self.used.insert(node_id.to_string());
         Some(values.join(&delimiter))
     }
 
-    fn delimiter(&mut self, node: &crate::graph::Node, spec: &table::Row) -> Option<String> {
+    fn delimiter(
+        &mut self,
+        node: &crate::graph::Node,
+        spec: &table::Row,
+        depth: usize,
+    ) -> Option<String> {
         let Some(key) = spec.delimiter_field else {
             return Some(spec.default_delimiter.to_string());
         };
         let raw = node.inputs.get(key).cloned();
         match raw {
             Some(link @ Input::Link(..)) => {
-                if let Some(text) = self.text(&link, 0) {
-                    return Some(self.named_or_literal(spec, &text));
-                }
+                // 深さを引き継ぐ（0 に戻すと区切り入力の循環で上限が効かない）。
+                return match self.text(&link, depth + 1) {
+                    Some(text) => Some(self.named_or_literal(spec, &text)),
+                    // 区切りが未解決（循環・未対応ノード等）なら連結結果も決めない。
+                    None => None,
+                };
             }
             Some(Input::Lit(serde_json::Value::String(text))) => {
                 if !text.is_empty() {
@@ -497,7 +505,7 @@ impl<'a> Resolver<'a> {
                 if values.is_empty() {
                     return Vec::new();
                 }
-                match self.delimiter(node, spec) {
+                match self.delimiter(node, spec, 0) {
                     Some(delimiter) => vec![values.join(&delimiter)],
                     None => Vec::new(),
                 }

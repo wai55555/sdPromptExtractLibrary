@@ -10,8 +10,10 @@
 - 実装：Python（Phase 1）と Rust（Phase 2、`rust/`）。JavaScript（aiMetaViewer）は
   Phase 3。Rust は importer の §6 実装を置き換える（`sdGalleryImporter` が
   `rust/` をパス依存で使う）。
-- **semantics_version：初版 `0.1.0`、現行 `0.2.3`**（Phase 2 の移行で意味論が
-  変わるため D-18 で更新。`src/prompt_extract/version.py`、`rust/src/version.rs`、
+- **semantics_version：初版 `0.1.0`、現行 `0.2.4`**（変遷: 0.2.0 = Phase 2 移行、
+  0.2.1 = CR 連結のウィジェット順、0.2.2 = JPEG COM の NovelAI JSON、0.2.3/0.2.4 =
+  JSON 境界・循環の堅牢化。`src/prompt_extract/version.py`、`rust/src/version.rs`、
+  `pyproject.toml`・`__version__`・`rust/Cargo.toml`、
   `fixtures/*/*.json` の `expected.semantics_version` が同じ値）。
 - 進捗：Phase 0（実サンプル棚卸し＋フィクスチャ初版）と Phase 1（Python 実装＋
   フィクスチャ適合）が完了。棚卸しは [`docs/phase0-inventory.md`](docs/phase0-inventory.md)、
@@ -40,7 +42,7 @@ result.neg                # 無ければ空文字列
 result.status             # 'extracted' / 'unextracted'
 result.provenance         # {'kind': 'novelai.comment_uc'}
 result.unconnected_texts  # 役割を決められなかったテキスト
-result.semantics_version  # '0.2.3'
+result.semantics_version  # '0.2.4'
 ```
 
 `extract_dict([...])` は同じ内容を仕様 §1.3 の dict 構造で返す。dict のレコード
@@ -61,7 +63,7 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 | `status` | `extracted`（pos が取れた）／`unextracted` |
 | `provenance` | `{"kind": ...}`＋未抽出理由 `reason`、複数アンカーの `anchors` |
 | `unconnected_texts` | 役割を決められなかったテキストノードの本文（推測で埋めない） |
-| `semantics_version` | 抽出意味論の版（現在 `0.2.3`） |
+| `semantics_version` | 抽出意味論の版（現在 `0.2.4`） |
 
 ## 仕組み（要点）
 

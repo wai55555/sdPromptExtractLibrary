@@ -168,9 +168,11 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
 |---|---|
 | Python 適合 | **OK 43/43（semantics_version=0.2.3）** |
 | Rust 適合 | **OK 43/43（0.2.3）** |
-| 深いネストの JSON（10,000 段） | Python・Rust とも例外なしで未抽出（unknown） |
+| 深いネストの JSON（10,000 段） | Python・Rust とも例外なしで未抽出（JpegComment 経路は source=unknown、ComfyUI の prompt 経路は source=comfyui） |
 | パック形式フォールスルー | トップの prompt が空でもパック形式から pos/neg を抽出 |
-| JSON 境界（1e999・単独サロゲート・`\x1c` 先頭） | Python・Rust とも拒否（unknown） |
+| JSON 境界（1e999・単独サロゲート・`\x1c` 先頭・U+00A0/U+3000 先頭・末尾 NBSP） | Python・Rust とも拒否（JpegComment 経路は source=unknown、ComfyUI の prompt 経路は source=comfyui で未抽出） |
+| 入れ子の深さ・整数範囲 | コンテナ 127 段まで受理（128 段で拒否）、f64 で有限な整数は受理（10^22）、10^400 は拒否（Python・Rust とも） |
+| 区切り入力の循環・未解決の区切り | 例外・abort なしで未抽出（Python・Rust とも） |
 
 ## 再現方法
 

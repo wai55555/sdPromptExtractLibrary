@@ -58,9 +58,58 @@ def _validate_strings(value) -> None:
             stack.extend(item)
 
 
+def _max_nesting_depth(text: str) -> int:
+    """文字列リテラルの外側での ``{`` / ``[`` の最大の入れ子の深さ。"""
+    depth = 0
+    max_depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > max_depth:
+                max_depth = depth
+        elif char in "]}":
+            depth -= 1
+    return max_depth
+
+
+def _strict_int(text: str) -> int:
+    """f64 の範囲を超える整数を拒否する（serde_json と同じ境界）。"""
+    try:
+        as_float = float(text)
+    except (OverflowError, ValueError) as error:
+        raise ValueError("JSON integer out of range") from error
+    if not math.isfinite(as_float):
+        raise ValueError("JSON integer out of range")
+    return int(text)
+
+
+#: serde_json の再帰上限（128）に合わせた、入れ子のコンテナの最大深さ。
+MAX_JSON_DEPTH = 127
+
+
 def strict_json_loads(text: str):
-    """非標準定数・非有限数・単独サロゲートを拒否する ``json.loads``。"""
-    value = json.loads(text, parse_constant=_reject_constant, parse_float=_strict_float)
+    """非標準定数・非有限数・単独サロゲート・深すぎる入れ子・範囲外整数を拒否する
+    ``json.loads``（serde_json と同じ境界）。"""
+    if _max_nesting_depth(text) > MAX_JSON_DEPTH:
+        raise ValueError("JSON nesting too deep")
+    value = json.loads(
+        text,
+        parse_constant=_reject_constant,
+        parse_float=_strict_float,
+        parse_int=_strict_int,
+    )
     _validate_strings(value)
     return value
 

@@ -19,7 +19,7 @@
 | 生成元の実物 | NovelAI ○（7,593 ページ）／A1111 ○（25,396）／SwarmUI ○（実画像 60）／InvokeAI ○（実画像 2） |
 | ComfyUI の必須ケース | prompt ○／workflow のみ ○／parameters フォールバック ○／複数アンカー一致 ○・不一致 ○／未接続テキスト ○／SamplerCustom＋CFGGuider ○ |
 | 未解決の実物 | DB 内の SamplerCustom・guider（0）／BasicGuider の実画像（0）／DB 内の ImpactConcatConditionings（0）／DB 内の workflow のみ（0） |
-| semantics_version | 初版 **0.1.0**、現行 **0.2.3**（Phase 2 移行。`src/prompt_extract/version.py` と本書） |
+| semantics_version | 初版 **0.1.0**、現行 **0.2.4**（0.2.0 Phase 2 移行 → 0.2.1〜0.2.4 の追加。`src/prompt_extract/version.py` と本書） |
 
 ## 1. 採取方法（再現手順）
 

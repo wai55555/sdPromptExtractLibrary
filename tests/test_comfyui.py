@@ -451,6 +451,45 @@ class RealNodeTest(unittest.TestCase):
         self.assertEqual(result.status, "unextracted")
 
 
+class CyclicGraphTest(unittest.TestCase):
+    def test_cyclic_delimiter_links_do_not_raise(self):
+        # 連結ノード 2 個が区切り入力を指し合う循環。深さの上限が効き、未解決になる。
+        graph = {
+            "1": {"class_type": "StringConcatenate",
+                  "inputs": {"string_a": "a", "string_b": "b", "delimiter": ["2", 0]}},
+            "2": {"class_type": "StringConcatenate",
+                  "inputs": {"string_a": "c", "string_b": "d", "delimiter": ["1", 0]}},
+        }
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertEqual(result.status, "unextracted")
+        self.assertIsNone(result.pos)
+
+    def test_cyclic_delimiter_on_anchor_path_is_unextracted(self):
+        graph = {
+            "1": {"class_type": "StringConcatenate",
+                  "inputs": {"string_a": "a", "string_b": "b", "delimiter": ["2", 0]}},
+            "2": {"class_type": "StringConcatenate",
+                  "inputs": {"string_a": "c", "string_b": "d", "delimiter": ["1", 0]}},
+            "3": {"class_type": "CLIPTextEncode", "inputs": {"text": ["1", 0]}},
+            "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "neg"}},
+            "5": {"class_type": "KSampler", "inputs": {"positive": ["3", 0], "negative": ["4", 0]}},
+        }
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertEqual(result.status, "unextracted")
+        self.assertIsNone(result.pos)
+
+    def test_unresolved_delimiter_link_makes_concat_unresolved(self):
+        graph = {
+            "1": {"class_type": "StringConcatenate",
+                  "inputs": {"string_a": "a", "string_b": "b", "delimiter": ["9", 0]}},
+            "9": {"class_type": "Mystery Loader", "inputs": {}},
+            "3": {"class_type": "CLIPTextEncode", "inputs": {"text": ["1", 0]}},
+            "5": {"class_type": "KSampler", "inputs": {"positive": ["3", 0]}},
+        }
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertEqual(result.status, "unextracted")
+
+
 class MultipleAnchorTest(unittest.TestCase):
     def test_agreeing_anchors_are_adopted(self):
         body = api_graph(**graph(

@@ -24,4 +24,4 @@ from .records import Record
 from .version import SEMANTICS_VERSION
 
 __all__ = ["Record", "extract", "extract_dict", "SEMANTICS_VERSION"]
-__version__ = "0.1.0"
+__version__ = "0.2.4"
