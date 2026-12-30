@@ -1,0 +1,25 @@
+{
+  "case_id": "a1111-parameters-split",
+  "note": "実サンプルの txt サイドカー由来。`Stable Diffusion (A1111)` セクションを parameters として読む。",
+  "origin": "real-sample (sidecar)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "parameters",
+        "body": "masterpiece, best quality, amazing quality,\n\n1girl, <lora:seirei_gensouki_-_celia_claire_il:.7> celiablue, celiabridal, long hair, grey hair, white hair, two side up, twintails, blue eyes, bridal veil, bare shoulders, detached sleeves, hair flower, bestiality, dog, collar, leash, \n\nstanding, from above, embarrassed, blush, looking at dog, looking at another, half-closed eyes, teeth, holding flowers, large dog, tearing up, \n\nchurch, indoors, wedding,\nNegative prompt: bad quality, worst quality, worst detail, sketch, censor, artist name, signature, watermark, patreon username, 3d, lips, \nSteps: 30, Sampler: DPM++ 2M, Schedule type: Karras, CFG scale: 5, Seed: 724074279, Size: 896x1152, Model hash: 462cf8610a, Model: prefectIllustriousXL_40, Denoising strength: 0.4, ADetailer model: face_yolov8n.pt, ADetailer confidence: 0.3, ADetailer dilate erode: 4, ADetailer mask blur: 4, ADetailer denoising strength: 0.4, ADetailer inpaint only masked: True, ADetailer inpaint padding: 32, ADetailer version: 25.3.0, Hires upscale: 1.5, Hires steps: 12, Hires upscaler: 4x_NMKD-YandereNeoXL_200k, Lora hashes: \"seirei_gensouki_-_celia_claire_il: 8d1ba429e700\", Version: v1.10.1"
+      }
+    ]
+  },
+  "expected": {
+    "source": "a1111",
+    "pos": "masterpiece, best quality, amazing quality,\n\n1girl, <lora:seirei_gensouki_-_celia_claire_il:.7> celiablue, celiabridal, long hair, grey hair, white hair, two side up, twintails, blue eyes, bridal veil, bare shoulders, detached sleeves, hair flower, bestiality, dog, collar, leash, \n\nstanding, from above, embarrassed, blush, looking at dog, looking at another, half-closed eyes, teeth, holding flowers, large dog, tearing up, \n\nchurch, indoors, wedding,",
+    "neg": "bad quality, worst quality, worst detail, sketch, censor, artist name, signature, watermark, patreon username, 3d, lips, ",
+    "status": "extracted",
+    "provenance": {
+      "kind": "a1111.parameters"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

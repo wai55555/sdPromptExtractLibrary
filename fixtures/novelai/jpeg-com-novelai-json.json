@@ -1,0 +1,25 @@
+{
+  "case_id": "jpeg-com-novelai-json",
+  "note": "合成（実画像のプロンプト本文は転載しないため）。JPEG COM（0xFE）の本文が NovelAI 設定 JSON（prompt・uc・設定キー）のケース。pos は prompt、neg は uc。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"prompt\": \"synthetic pos\", \"uc\": \"synthetic neg\", \"steps\": 28, \"scale\": 5.1}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "novelai",
+    "pos": "synthetic pos",
+    "neg": "synthetic neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "novelai.comment_uc"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

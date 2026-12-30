@@ -1,0 +1,25 @@
+{
+  "case_id": "jpeg-com-comfyui-prompt",
+  "note": "合成（実物なし）。JPEG COM（0xFE）の本文が ComfyUI の API 形式 prompt JSON（全ノードに class_type）のケース。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"1\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"2\", 0], \"negative\": [\"3\", 0]}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"synthetic comfy pos\"}}, \"3\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"synthetic comfy neg\"}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "synthetic comfy pos",
+    "neg": "synthetic comfy neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

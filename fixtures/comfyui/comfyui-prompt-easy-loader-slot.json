@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-prompt-easy-loader-slot",
+  "note": "既存実装の回帰ケースから移植した合成グラフ。easy fullLoader の positive/negative 入力と出力スロット 4/5。",
+  "origin": "synthetic (ported)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"PrimitiveString\", \"inputs\": {\"value\": \"EASY POS\"}}, \"2\": {\"class_type\": \"PrimitiveString\", \"inputs\": {\"value\": \"EASY NEG\"}}, \"3\": {\"class_type\": \"easy fullLoader\", \"inputs\": {\"ckpt_name\": \"model.safetensors\", \"positive\": [\"1\", 0], \"negative\": [\"2\", 0]}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"model\": [\"3\", 1], \"positive\": [\"3\", 4], \"negative\": [\"3\", 5]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "EASY POS",
+    "neg": "EASY NEG",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

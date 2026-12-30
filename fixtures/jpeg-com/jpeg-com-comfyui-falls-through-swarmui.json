@@ -1,0 +1,25 @@
+{
+  "case_id": "jpeg-com-comfyui-falls-through-swarmui",
+  "note": "合成。JPEG COM の ComfyUI 候補が抽出できない場合でも、同じ本文の SwarmUI 候補を落とさず採用する。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"prompt\": {\"1\": {\"class_type\": \"Mystery\", \"inputs\": {}}}, \"sui_image_params\": {\"prompt\": \"synthetic swarm pos\", \"negativeprompt\": \"synthetic swarm neg\"}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "swarmui",
+    "pos": "synthetic swarm pos",
+    "neg": "synthetic swarm neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "swarmui.sui_image_params"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

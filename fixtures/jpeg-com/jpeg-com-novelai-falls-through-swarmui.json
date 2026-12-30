@@ -1,0 +1,25 @@
+{
+  "case_id": "jpeg-com-novelai-falls-through-swarmui",
+  "note": "合成。JPEG COM の NovelAI 設定 JSON で pair が成立しない場合でも、同じ本文の SwarmUI 候補を落とさず採用する。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"uc\": \"\", \"steps\": 20, \"sui_image_params\": {\"prompt\": \"synthetic swarm pos\", \"negativeprompt\": \"synthetic swarm neg\"}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "swarmui",
+    "pos": "synthetic swarm pos",
+    "neg": "synthetic swarm neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "swarmui.sui_image_params"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-prompt-ksampler-literal",
+  "note": "実サンプルの txt サイドカー由来。KSampler 1 個、pos/neg が文字列リテラルの CLIPTextEncode に直接つながる基本形。",
+  "origin": "real-sample (sidecar)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"9\": {\"inputs\": {\"filename_prefix\": \"ComfyUI\", \"images\": [\"65\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image\"}}, \"65\": {\"inputs\": {\"samples\": [\"70\", 0], \"vae\": [\"72\", 2]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE Decode\"}}, \"67\": {\"inputs\": {\"text\": \"meili_portroute, 1girl, young girl, loli, green eyes, blue hair, long hair, single braid, hair over shoulder, braided ponytail, hair ornament, hair flower, parted bangs, forehead, v-shaped eyebrows, black cloak, black cape, cloak, cape, collared dress, black dress, long sleeves, frilled dress, frills, ascot, white ascot, vertical-striped pantyhose, striped pantyhose, brown pantyhose, black boots, boots\\n\\npov, hand grabbing throat, pushing down onto bed, dark wooden bed, deep navy blue sheets, dim night lighting, she lying on back, flushed face, slightly parted lips, looking up\", \"clip\": [\"73\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP Text Encode (Prompt)\"}}, \"68\": {\"inputs\": {\"width\": 1280, \"height\": 960, \"batch_size\": 12}, \"class_type\": \"EmptySD3LatentImage\", \"_meta\": {\"title\": \"EmptySD3LatentImage\"}}, \"70\": {\"inputs\": {\"seed\": 52, \"steps\": 28, \"cfg\": 5.0, \"sampler_name\": \"euler_ancestral\", \"scheduler\": \"normal\", \"denoise\": 1.0, \"model\": [\"73\", 0], \"positive\": [\"67\", 0], \"negative\": [\"71\", 0], \"latent_image\": [\"68\", 0]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler\"}}, \"71\": {\"inputs\": {\"text\": \"nude, naked, topless, bottomless, exposed breasts, exposed nipples, pussy, torn clothes, ripped clothes, open clothes\", \"clip\": [\"73\", 1]}, \"class_type\": \"CLIPTextEncode\", \"_meta\": {\"title\": \"CLIP Text Encode (Prompt)\"}}, \"72\": {\"inputs\": {\"ckpt_name\": \"NoobAI-XL-v1.1.safetensors\"}, \"class_type\": \"CheckpointLoaderSimple\", \"_meta\": {\"title\": \"Load Checkpoint\"}}, \"73\": {\"inputs\": {\"lora_name\": \"NFFA10.3-000080.safetensors\", \"strength_model\": 1.0, \"strength_clip\": 1.0, \"model\": [\"72\", 0], \"clip\": [\"72\", 1]}, \"class_type\": \"LoraLoader\", \"_meta\": {\"title\": \"Load LoRA (Model and CLIP)\"}}, \"86\": {\"inputs\": {\"lora_name\": \"Meili Illu_1.safetensors\", \"strength_model\": 0.5, \"strength_clip\": 0.5}, \"class_type\": \"LoraLoader\", \"_meta\": {\"title\": \"Load LoRA (Model and CLIP)\"}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "meili_portroute, 1girl, young girl, loli, green eyes, blue hair, long hair, single braid, hair over shoulder, braided ponytail, hair ornament, hair flower, parted bangs, forehead, v-shaped eyebrows, black cloak, black cape, cloak, cape, collared dress, black dress, long sleeves, frilled dress, frills, ascot, white ascot, vertical-striped pantyhose, striped pantyhose, brown pantyhose, black boots, boots\n\npov, hand grabbing throat, pushing down onto bed, dark wooden bed, deep navy blue sheets, dim night lighting, she lying on back, flushed face, slightly parted lips, looking up",
+    "neg": "nude, naked, topless, bottomless, exposed breasts, exposed nipples, pussy, torn clothes, ripped clothes, open clothes",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

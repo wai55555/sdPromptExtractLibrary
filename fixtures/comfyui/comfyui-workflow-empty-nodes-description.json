@@ -1,0 +1,30 @@
+{
+  "case_id": "comfyui-workflow-empty-nodes-description",
+  "note": "合成の負例。`nodes` が空の workflow JSON は workflow とみなさず、同じレコード群の Description を unknown.description として採用する。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "workflow",
+        "body": "{\"nodes\": [], \"links\": []}"
+      },
+      {
+        "source": "PngText",
+        "keyword": "Description",
+        "body": "synthetic description"
+      }
+    ]
+  },
+  "expected": {
+    "source": "unknown",
+    "pos": "synthetic description",
+    "neg": "",
+    "status": "extracted",
+    "provenance": {
+      "kind": "unknown.description"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

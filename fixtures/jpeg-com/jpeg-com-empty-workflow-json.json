@@ -1,0 +1,30 @@
+{
+  "case_id": "jpeg-com-empty-workflow-json",
+  "note": "負例（合成）。`nodes` が空の workflow JSON の COM は workflow とみなさず、Description を遮断しない。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"nodes\": [], \"links\": []}"
+      },
+      {
+        "source": "PngText",
+        "keyword": "Description",
+        "body": "synthetic description"
+      }
+    ]
+  },
+  "expected": {
+    "source": "unknown",
+    "pos": "synthetic description",
+    "neg": "",
+    "status": "extracted",
+    "provenance": {
+      "kind": "unknown.description"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

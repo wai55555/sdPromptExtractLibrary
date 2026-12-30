@@ -1,0 +1,25 @@
+{
+  "case_id": "comfyui-prompt-basicguider-single-conditioning",
+  "note": "既存実装の回帰ケースから移植した合成グラフ。SamplerCustomAdvanced → BasicGuider（conditioning 1 本）→ CLIPTextEncode で、conditioning は pos として扱う（D-7）。",
+  "origin": "synthetic (ported)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"clip positive\"}}, \"2\": {\"class_type\": \"BasicGuider\", \"inputs\": {\"conditioning\": [\"1\", 0]}}, \"3\": {\"class_type\": \"SamplerCustomAdvanced\", \"inputs\": {\"guider\": [\"2\", 0]}}, \"4\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"3\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "clip positive",
+    "neg": "",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.prompt"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

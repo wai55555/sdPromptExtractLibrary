@@ -1,0 +1,51 @@
+"""ドキュメントと版の一致テスト（完了条件：semantics_version が doc と出力の両方にある）。"""
+
+import json
+import tomllib
+import unittest
+
+from prompt_extract import SEMANTICS_VERSION, __version__, extract
+from prompt_extract.conformance import load_fixtures, repo_root
+
+DOCS = ("README.md", "docs/decisions.md", "docs/verification.md")
+
+
+class DocumentationTest(unittest.TestCase):
+    def test_version_is_documented(self):
+        for name in DOCS:
+            text = (repo_root() / name).read_text(encoding="utf-8")
+            self.assertIn(SEMANTICS_VERSION, text, name)
+
+    def test_version_is_in_code_and_output(self):
+        self.assertEqual(SEMANTICS_VERSION, "0.2.6")
+        self.assertEqual(extract([]).semantics_version, SEMANTICS_VERSION)
+
+    def test_package_and_crate_versions_are_consistent(self):
+        # 配布物の版（Python パッケージ・Rust クレート）は互いに一致させる。
+        # semantics_version とは別系統（配布版はリリース時に上げる）。
+        pyproject = tomllib.loads((repo_root() / "pyproject.toml").read_text(encoding="utf-8"))
+        cargo = tomllib.loads((repo_root() / "rust" / "Cargo.toml").read_text(encoding="utf-8"))
+        package_version = pyproject["project"]["version"]
+        crate_version = cargo["package"]["version"]
+        self.assertEqual(__version__, package_version)
+        self.assertEqual(crate_version, package_version)
+        self.assertEqual(package_version, "0.2.6")
+
+    def test_version_is_in_every_fixture(self):
+        for path, fixture in load_fixtures():
+            self.assertEqual(fixture["expected"]["semantics_version"], SEMANTICS_VERSION, path.name)
+
+    def test_spec_is_in_the_repository(self):
+        """仕様書はリポジトリ内の docs を正本とする。"""
+        spec = repo_root() / "docs" / "prompt-extract-library-spec.md"
+        self.assertTrue(spec.exists())
+
+    def test_fixture_manifest_ids_match_fixtures(self):
+        manifest = json.loads((repo_root() / "tools" / "fixture_manifest.json").read_text(encoding="utf-8"))
+        manifest_ids = {entry["case_id"] for entry in manifest["fixtures"]}
+        fixture_ids = {path.stem for path, _ in load_fixtures()}
+        self.assertEqual(manifest_ids, fixture_ids)
+
+
+if __name__ == "__main__":
+    unittest.main()

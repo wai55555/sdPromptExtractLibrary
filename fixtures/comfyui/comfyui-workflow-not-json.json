@@ -1,0 +1,26 @@
+{
+  "case_id": "comfyui-workflow-not-json",
+  "note": "合成の負例。workflow キーの本文が JSON でない場合、provenance は comfyui.workflow・reason=unparsable になる。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "workflow",
+        "body": "not json"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.workflow",
+      "reason": "unparsable"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}

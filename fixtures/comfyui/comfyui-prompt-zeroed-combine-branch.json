@@ -1,0 +1,28 @@
+{
+  "case_id": "comfyui-prompt-zeroed-combine-branch",
+  "note": "既存実装の回帰ケースから移植した合成グラフ。Combine の片方が ConditioningZeroOut（未解決）なので未抽出（D-15 の拒否側・未解決入力）。",
+  "origin": "synthetic (ported)",
+  "input": {
+    "records": [
+      {
+        "source": "PngText",
+        "keyword": "prompt",
+        "body": "{\"1\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"shared prompt\"}}, \"2\": {\"class_type\": \"ConditioningZeroOut\", \"inputs\": {\"conditioning\": [\"1\", 0]}}, \"3\": {\"class_type\": \"ConditioningCombine\", \"inputs\": {\"conditioning_1\": [\"1\", 0], \"conditioning_2\": [\"2\", 0]}}, \"4\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"3\", 0]}}, \"5\": {\"class_type\": \"SaveImage\", \"inputs\": {\"images\": [\"4\", 0]}}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "comfyui.prompt",
+      "reason": "no_text"
+    },
+    "unconnected_texts": [
+      "shared prompt"
+    ],
+    "semantics_version": "0.2.6"
+  }
+}

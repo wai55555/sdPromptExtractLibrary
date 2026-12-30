@@ -1,0 +1,26 @@
+{
+  "case_id": "jpeg-com-broken-json",
+  "note": "負例（合成）。壊れた JSON の COM は検出しない。",
+  "origin": "synthetic",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"prompt\": \"broken\","
+      }
+    ]
+  },
+  "expected": {
+    "source": "unknown",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "unknown",
+      "reason": "no_pos"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.6"
+  }
+}
