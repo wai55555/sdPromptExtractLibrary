@@ -162,7 +162,7 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
 | 実物確認（読み取りのみ） | NovelAI 分類フォルダ内の JPEG **30 件**すべてで pos/neg が抽出できた（ファイルの移動・変更なし） |
 | 既存挙動 | NovelAI JSON でない COM（通常テキスト・他形式 JSON・A1111 形式）は従来どおり |
 
-## 9. レビュー修正の検証（0.2.3）
+## 9. 堅牢化修正の検証（0.2.3〜0.2.4）
 
 | 項目 | 結果 |
 |---|---|
@@ -173,6 +173,21 @@ DB コーパスには `ConditioningConcat` / `ImpactConcatConditionings` /
 | JSON 境界（1e999・単独サロゲート・`\x1c` 先頭・U+00A0/U+3000 先頭・末尾 NBSP） | Python・Rust とも拒否（JpegComment 経路は source=unknown、ComfyUI の prompt 経路は source=comfyui で未抽出） |
 | 入れ子の深さ・整数範囲 | コンテナ 127 段まで受理（128 段で拒否）、f64 で有限な整数は受理（10^22）、10^400 は拒否（Python・Rust とも） |
 | 区切り入力の循環・未解決の区切り | 例外・abort なしで未抽出（Python・Rust とも） |
+
+## 10. JPEG COM の JSON 横展開と評価の最適化（0.2.5）
+
+| 項目 | 結果 |
+|---|---|
+| Python 適合 | **OK 49/49（semantics_version=0.2.5）** |
+| Rust 適合 | **OK 49/49（0.2.5）** |
+| JPEG COM 内 ComfyUI prompt JSON | source=comfyui、pos/neg 抽出（`comfyui.prompt`） |
+| JPEG COM 内 ComfyUI workflow JSON | source=comfyui、pos/neg 抽出（`comfyui.workflow`） |
+| JPEG COM 内 SwarmUI JSON | source=swarmui、pos/neg 抽出（`swarmui.sui_image_params`） |
+| 負例（汎用 JSON・壊れた JSON・通常テキスト） | source=unknown、未抽出 |
+| 空の区切り（JoinStrings／Text Concatenate (JPS)） | 明示された空文字列を区切りとして採用（Python・Rust 一致） |
+| 共有 DAG（未解決の菱形 30 段） | 例外・時間増加なしで未抽出（メモ化。意味論は不変） |
+
+実物の JPEG COM に ComfyUI/SwarmUI の JSON がある画像は確認していない（実物なし）。
 
 ## 再現方法
 

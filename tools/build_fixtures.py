@@ -158,6 +158,20 @@ def _records_from_sidecar(entry: dict) -> list[Record]:
 
 _INLINE_KEYS = {"source", "keyword", "body"}
 
+#: レコードの keyword として使う値（flat.py の振り分け対象＋None）。typo を弾く。
+KNOWN_RECORD_KEYWORDS = {
+    None,
+    "Comment",
+    "Description",
+    "parameters",
+    "prompt",
+    "workflow",
+    "invokeai_metadata",
+    "UserComment",
+    "ImageDescription",
+    "Model",
+}
+
 
 def _records_from_inline(entry: dict) -> list[Record]:
     """インラインのレコード列。source の typo・未知キー・欠落キーは黙って通さない。"""
@@ -184,6 +198,8 @@ def _records_from_inline(entry: dict) -> list[Record]:
         keyword = item["keyword"]
         if keyword is not None and not isinstance(keyword, str):
             raise SystemExit("inline_records: keyword must be a string or null")
+        if keyword not in KNOWN_RECORD_KEYWORDS:
+            raise SystemExit(f"inline_records: unknown keyword {keyword!r}")
         out.append(Record(source=source, keyword=keyword, body=body))
     return out
 

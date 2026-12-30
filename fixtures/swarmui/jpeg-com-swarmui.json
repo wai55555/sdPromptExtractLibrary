@@ -1,0 +1,25 @@
+{
+  "case_id": "jpeg-com-swarmui",
+  "note": "合成（実物なし）。JPEG COM の本文が SwarmUI の sui_image_params JSON のケース。",
+  "origin": "synthetic: JPEG COM の SwarmUI JSON を固定する最小レコード",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"sui_image_params\": {\"prompt\": \"synthetic swarm pos\", \"negativeprompt\": \"synthetic swarm neg\"}, \"sui_extra_data\": {}}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "swarmui",
+    "pos": "synthetic swarm pos",
+    "neg": "synthetic swarm neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "swarmui.sui_image_params"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.5"
+  }
+}

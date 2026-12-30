@@ -962,6 +962,84 @@
           "body": "{\"prompt\": \"synthetic pos\", \"uc\": \"synthetic neg\", \"steps\": 28, \"scale\": 5.1}"
         }
       ]
+    },
+    {
+      "case_id": "jpeg-com-comfyui-prompt",
+      "dir": "comfyui",
+      "note": "合成（実物なし）。JPEG COM（0xFE）の本文が ComfyUI の API 形式 prompt JSON（全ノードに class_type）のケース。",
+      "origin": "synthetic: JPEG COM の ComfyUI prompt JSON を固定する最小レコード",
+      "inline_records": [
+        {
+          "source": "JpegComment",
+          "keyword": null,
+          "body": "{\"1\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 1, \"positive\": [\"2\", 0], \"negative\": [\"3\", 0]}}, \"2\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"synthetic comfy pos\"}}, \"3\": {\"class_type\": \"CLIPTextEncode\", \"inputs\": {\"text\": \"synthetic comfy neg\"}}}"
+        }
+      ]
+    },
+    {
+      "case_id": "jpeg-com-comfyui-workflow",
+      "dir": "comfyui",
+      "note": "合成（実物なし）。JPEG COM の本文が ComfyUI の UI 形式 workflow JSON（nodes＋links）のケース。",
+      "origin": "synthetic: JPEG COM の ComfyUI workflow JSON を固定する最小レコード",
+      "inline_records": [
+        {
+          "source": "JpegComment",
+          "keyword": null,
+          "body": "{\"nodes\": [{\"id\": 1, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"synthetic workflow pos\"], \"inputs\": []}, {\"id\": 2, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"synthetic workflow neg\"], \"inputs\": []}, {\"id\": 3, \"type\": \"KSampler\", \"widgets_values\": [1, 20, 7.0, \"euler\", \"normal\", 1.0], \"inputs\": [{\"name\": \"positive\", \"link\": 1}, {\"name\": \"negative\", \"link\": 2}]}], \"links\": [[1, 1, 0, 3, 1, \"CONDITIONING\"], [2, 2, 0, 3, 2, \"CONDITIONING\"]]}"
+        }
+      ]
+    },
+    {
+      "case_id": "jpeg-com-swarmui",
+      "dir": "swarmui",
+      "note": "合成（実物なし）。JPEG COM の本文が SwarmUI の sui_image_params JSON のケース。",
+      "origin": "synthetic: JPEG COM の SwarmUI JSON を固定する最小レコード",
+      "inline_records": [
+        {
+          "source": "JpegComment",
+          "keyword": null,
+          "body": "{\"sui_image_params\": {\"prompt\": \"synthetic swarm pos\", \"negativeprompt\": \"synthetic swarm neg\"}, \"sui_extra_data\": {}}"
+        }
+      ]
+    },
+    {
+      "case_id": "jpeg-com-generic-json",
+      "dir": "jpeg-com",
+      "note": "負例（合成）。生成メタデータでない汎用 JSON の COM は検出しない。",
+      "origin": "synthetic: JPEG COM の汎用 JSON（負例）",
+      "inline_records": [
+        {
+          "source": "JpegComment",
+          "keyword": null,
+          "body": "{\"foo\": \"bar\", \"note\": \"not generation metadata\"}"
+        }
+      ]
+    },
+    {
+      "case_id": "jpeg-com-broken-json",
+      "dir": "jpeg-com",
+      "note": "負例（合成）。壊れた JSON の COM は検出しない。",
+      "origin": "synthetic: JPEG COM の壊れた JSON（負例）",
+      "inline_records": [
+        {
+          "source": "JpegComment",
+          "keyword": null,
+          "body": "{\"prompt\": \"broken\","
+        }
+      ]
+    },
+    {
+      "case_id": "jpeg-com-plain-text",
+      "dir": "jpeg-com",
+      "note": "負例（合成）。JSON でない通常テキストの COM は検出しない。",
+      "origin": "synthetic: JPEG COM の通常テキスト（負例）",
+      "inline_records": [
+        {
+          "source": "JpegComment",
+          "keyword": null,
+          "body": "made with some image editor"
+        }
+      ]
     }
   ]
 }

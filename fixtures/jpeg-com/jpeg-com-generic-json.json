@@ -1,0 +1,26 @@
+{
+  "case_id": "jpeg-com-generic-json",
+  "note": "負例（合成）。生成メタデータでない汎用 JSON の COM は検出しない。",
+  "origin": "synthetic: JPEG COM の汎用 JSON（負例）",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"foo\": \"bar\", \"note\": \"not generation metadata\"}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "unknown",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "unknown",
+      "reason": "no_pos"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.5"
+  }
+}

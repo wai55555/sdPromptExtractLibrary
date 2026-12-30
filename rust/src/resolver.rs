@@ -1,7 +1,7 @@
 //! テーブル駆動のテキスト解決器（REQ-L8〜REQ-L11）。Python 実装
 //! `src/prompt_extract/resolver.py` と同じ規則。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use crate::graph::{node_id_key, Graph, Input};
 use crate::table::{self, Kind};
@@ -39,9 +39,20 @@ impl GraphResolution {
     }
 }
 
+#[derive(Debug, Clone)]
+struct MemoEntry {
+    text: Option<String>,
+    consumed: Vec<String>,
+    height: usize,
+}
+
 pub struct Resolver<'a> {
     graph: &'a Graph,
     used: BTreeSet<String>,
+    // 共有 DAG の再評価を避けるメモ（結果, 消費したノード, サブツリーの高さ）。
+    text_memo: HashMap<(String, usize), MemoEntry>,
+    cond_memo: HashMap<(String, usize, String), MemoEntry>,
+    max_depth_seen: usize,
 }
 
 impl<'a> Resolver<'a> {
@@ -49,6 +60,9 @@ impl<'a> Resolver<'a> {
         Self {
             graph,
             used: BTreeSet::new(),
+            text_memo: HashMap::new(),
+            cond_memo: HashMap::new(),
+            max_depth_seen: 0,
         }
     }
 
@@ -146,8 +160,55 @@ impl<'a> Resolver<'a> {
 
     fn conditioning(&mut self, link: &Input, role: &str, depth: usize) -> Option<String> {
         if depth > MAX_DEPTH {
+            if depth > self.max_depth_seen {
+                self.max_depth_seen = depth;
+            }
             return None;
         }
+        let Input::Link(node_id, slot) = link else {
+            return None;
+        };
+        let key = (node_id.clone(), *slot, role.to_string());
+        let cached = self.cond_memo.get(&key).and_then(|entry| {
+            if depth + entry.height <= MAX_DEPTH {
+                Some((entry.text.clone(), entry.consumed.clone(), entry.height))
+            } else {
+                None
+            }
+        });
+        if let Some((text, consumed, height)) = cached {
+            for id in consumed {
+                self.used.insert(id);
+            }
+            if depth + height > self.max_depth_seen {
+                self.max_depth_seen = depth + height;
+            }
+            return text;
+        }
+        let previous_max = self.max_depth_seen;
+        if depth > self.max_depth_seen {
+            self.max_depth_seen = depth;
+        }
+        let used_before = self.used.clone();
+        let result = self.conditioning_inner(link, role, depth);
+        let reached = self.max_depth_seen;
+        let height = reached - depth;
+        if depth + height <= MAX_DEPTH {
+            let consumed: Vec<String> = self.used.difference(&used_before).cloned().collect();
+            self.cond_memo.insert(
+                key,
+                MemoEntry {
+                    text: result.clone(),
+                    consumed,
+                    height,
+                },
+            );
+        }
+        self.max_depth_seen = previous_max.max(reached);
+        result
+    }
+
+    fn conditioning_inner(&mut self, link: &Input, role: &str, depth: usize) -> Option<String> {
         let Input::Link(node_id, slot) = link else {
             return None;
         };
@@ -294,8 +355,58 @@ impl<'a> Resolver<'a> {
 
     fn text(&mut self, value: &Input, depth: usize) -> Option<String> {
         if depth > MAX_DEPTH {
+            if depth > self.max_depth_seen {
+                self.max_depth_seen = depth;
+            }
             return None;
         }
+        let Input::Link(node_id, slot) = value else {
+            return match value {
+                Input::Lit(serde_json::Value::String(text)) => Some(text.clone()),
+                _ => None,
+            };
+        };
+        let key = (node_id.clone(), *slot);
+        let cached = self.text_memo.get(&key).and_then(|entry| {
+            if depth + entry.height <= MAX_DEPTH {
+                Some((entry.text.clone(), entry.consumed.clone(), entry.height))
+            } else {
+                None
+            }
+        });
+        if let Some((text, consumed, height)) = cached {
+            for id in consumed {
+                self.used.insert(id);
+            }
+            if depth + height > self.max_depth_seen {
+                self.max_depth_seen = depth + height;
+            }
+            return text;
+        }
+        let previous_max = self.max_depth_seen;
+        if depth > self.max_depth_seen {
+            self.max_depth_seen = depth;
+        }
+        let used_before = self.used.clone();
+        let result = self.text_inner(value, depth);
+        let reached = self.max_depth_seen;
+        let height = reached - depth;
+        if depth + height <= MAX_DEPTH {
+            let consumed: Vec<String> = self.used.difference(&used_before).cloned().collect();
+            self.text_memo.insert(
+                key,
+                MemoEntry {
+                    text: result.clone(),
+                    consumed,
+                    height,
+                },
+            );
+        }
+        self.max_depth_seen = previous_max.max(reached);
+        result
+    }
+
+    fn text_inner(&mut self, value: &Input, depth: usize) -> Option<String> {
         match value {
             Input::Lit(serde_json::Value::String(text)) => Some(text.clone()),
             Input::Lit(_) => None,
@@ -403,9 +514,9 @@ impl<'a> Resolver<'a> {
                 };
             }
             Some(Input::Lit(serde_json::Value::String(text))) => {
-                if !text.is_empty() {
-                    return Some(self.named_or_literal(spec, &text));
-                }
+                // 明示された区切り（空文字列を含む）をそのまま使う。
+                // 未指定（キーが無い）のときだけ既定値に落とす。
+                return Some(self.named_or_literal(spec, &text));
             }
             _ => {}
         }

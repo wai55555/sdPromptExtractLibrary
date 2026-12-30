@@ -1,7 +1,8 @@
 # 実装上の判断（decisions）
 
 - 対象：`docs/prompt-extract-library-spec.md` v0.1（REQ-L1〜L14）
-- semantics_version：初版 0.1.0、現行 **0.2.4**（D-18・D-19・D-30・D-31・D-32）
+- semantics_version：初版 0.1.0、現行 **0.2.5**（D-18・D-19・D-30・D-31・D-32・D-33・D-34）
+- 配布物の版：**0.2.4**（`pyproject.toml`・`__version__`・`rust/Cargo.toml`。semantics_version とは別系統で、リリース時に上げる）
 
 仕様 `docs/prompt-extract-library-spec.md` が決めていない点、または仕様の記述だけ
 では実装が一意に決まらない点について、採用した判断と理由を残す。仕様の変更が
@@ -467,6 +468,52 @@ JPEG COM の NovelAI JSON 対応（0.2.2）に対する指摘を反映した。
 - `semantics_version`: **0.2.3 → 0.2.4**（区切り循環の入力と JSON 境界の入力で抽出結果が
   変わるため。REQ-L14 に従いパッチ版を上げる）。Python・Rust・パッケージ版・フィクスチャ
   43 件を 0.2.4 に統一。
+
+## D-33. JPEG COM 内 JSON の横展開（0.2.5）
+
+JPEG COM（0xFE）の本文を、NovelAI 設定 JSON だけでなく ComfyUI と SwarmUI の
+JSON にも広げた。判定条件は PNG テキストチャンク側の構造判定を流用する。
+
+- **ComfyUI prompt（API 形式）**: 空でない JSON オブジェクトで、全ての値が
+  `class_type`（文字列）を持つオブジェクト。ラッパ形式（`{"prompt": {...}}`）は
+  その `prompt` が同じ条件を満たすとき。
+- **ComfyUI workflow（UI 形式）**: `nodes` と `links` がともに配列である
+  JSON オブジェクト（ラッパ形式 `{"workflow": {...}}` も可）。
+- **SwarmUI**: 既存の `sui_image_params` を持つ JSON（従来の判定に準拠）。
+- 優先順は NovelAI → ComfyUI → SwarmUI → A1111（テキスト形式）。汎用 JSON
+  （`{"foo": "bar"}` 等）はどれにも該当せず検出しない。
+- 実物の JPEG COM に ComfyUI／SwarmUI の JSON がある画像は確認していない
+  （実物なし）。判定条件は PNG 側で使っている構造（全ノードの class_type、
+  nodes＋links 配列）と同じ厳しさとし、汎用 JSON を弾くことを根拠にしている。
+  合成フィクスチャ 6 件（prompt／workflow／SwarmUI／負例 3 件）で固定した。
+- `semantics_version`: **0.2.4 → 0.2.5**（検出・抽出の範囲が広がるため）。
+  配布物の版（pyproject／`__version__`／`rust/Cargo.toml`）は 0.2.4 のまま
+  （リリース時に別途上げる）。
+
+## D-34. 空区切りの統一・深さの引き継ぎ・共有 DAG のメモ化（0.2.5）
+
+台帳に残していた項目を消化した。
+
+- **空区切りの統一**: 連結ノードの区切り入力に明示された値（空文字列を含む）を
+  そのまま区切りとして採用する（Python・Rust 両方）。未指定（キーが無い）のときだけ
+  既定値に落とす。JPS の名前付き区切りは従来どおり名前を解決し、空文字列は空区切り。
+- **EncoderPorts の深さ**: Python の EncoderPorts 経路で深さを 0 に戻していたのを
+  Rust と同じく `depth + 1` に揃えた。
+- **共有 DAG のメモ化**: テキスト解決（ノード＋スロット）と条件付け解決
+  （ノード＋スロット＋役割）にメモを入れ、共有 DAG の再評価を抑えた。メモは
+  結果・消費したノード・サブツリーの高さを持ち、`深さ + 高さ <= 上限` のときだけ
+  再利用する（深さ上限による切り捨ての意味論は変えない）。消費したノードの印も
+  再生する。Python・Rust 両方。
+- **strip テスト**: 末尾の U+3000・`\x0b` など非 JSON 空白のテストを Python・Rust
+  双方に追加した。
+- **inline_records の keyword**: 既知の keyword（None と振り分け対象のキー）以外は
+  SystemExit にする（typo の検出）。
+- **verification.md**: §9 の見出しを `（0.2.3〜0.2.4）` に揃え、0.2.5 の検証を §10 に追加。
+- **版ゲート**: `pyproject.toml`・`rust/Cargo.toml` は TOML としてセクション
+  （`[project]`／`[package]`）から読み、`__version__` と一致することを検査する。
+  配布物の版は semantics_version と別系統であることを明記した。
+- `semantics_version`: **0.2.4 → 0.2.5**（空区切りの扱いと深さの境界が変わる入力が
+  あるため。D-33 と同じ版）。
 
 ## 決定済み（旧・未解決事項）
 

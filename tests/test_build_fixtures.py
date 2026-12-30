@@ -72,6 +72,16 @@ class InlineRecordsValidationTest(unittest.TestCase):
                 "inline_records": [{"source": "JpegComment", "keyword": 1, "body": "{}"}],
             })
 
+    def test_unknown_keyword_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"source": "JpegComment", "keyword": "commnet", "body": "{}"}],
+            })
+        with self.assertRaises(SystemExit):
+            self.module._records_from_inline({
+                "inline_records": [{"source": "JpegComment", "keyword": "descrption", "body": "{}"}],
+            })
+
     def test_inline_records_must_be_list_of_objects(self):
         with self.assertRaises(SystemExit):
             self.module._records_from_inline({"inline_records": "not-a-list"})

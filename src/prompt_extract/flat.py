@@ -135,6 +135,47 @@ def is_novelai_settings_json(body: str) -> bool:
     return isinstance(obj.get("Comment"), str) and "Description" in obj
 
 
+#: ComfyUI の構造判定（PNG 側で使っている構造と同じ基準）。
+def is_comfy_api_prompt_json(obj) -> bool:
+    """API 形式の ComfyUI グラフ（全値が class_type を持つオブジェクト）か。"""
+    if not isinstance(obj, dict) or not obj:
+        return False
+    return all(
+        isinstance(value, dict) and isinstance(value.get("class_type"), str)
+        for value in obj.values()
+    )
+
+
+def is_comfy_workflow_json(obj) -> bool:
+    """UI 形式の ComfyUI workflow（nodes 配列＋links 配列）か。"""
+    return (
+        isinstance(obj, dict)
+        and isinstance(obj.get("nodes"), list)
+        and isinstance(obj.get("links"), list)
+    )
+
+
+def comfy_carrier_kinds(body: str) -> list[str]:
+    """JPEG COM 本文が ComfyUI のグラフ JSON なら、その候補種別（prompt/workflow）を返す。
+
+    PNG テキストチャンク側の構造（API 形式＝全ノードに class_type、UI 形式＝
+    nodes＋links）を流用する。汎用 JSON は該当しない。
+    """
+    obj = parse_json_object(body)
+    if obj is None:
+        return []
+    kinds: list[str] = []
+    inner = obj.get("prompt")
+    if isinstance(inner, dict) and is_comfy_api_prompt_json(inner):
+        kinds.append("prompt")
+    elif is_comfy_api_prompt_json(obj):
+        kinds.append("prompt")
+    workflow = obj.get("workflow")
+    if is_comfy_workflow_json(obj) or (isinstance(workflow, dict) and is_comfy_workflow_json(workflow)):
+        kinds.append("workflow")
+    return kinds
+
+
 def novelai_comment_pair(body: str) -> tuple[str, str] | None:
     """JPEG COM の NovelAI 設定 JSON から (pos, neg) を作る。
 
@@ -318,6 +359,12 @@ def collect(records: tuple[Record, ...]) -> Candidates:
                 pair = novelai_comment_pair(body)
                 if pair is not None:
                     cand.novelai.append(pair)
+                continue
+            comfy_kinds = comfy_carrier_kinds(body)
+            if comfy_kinds:
+                cand.detected.add(COMFYUI)
+                for kind in comfy_kinds:
+                    cand.comfy_graphs.append((kind, body))
                 continue
             params = swarmui_params(body)
             if params is not None:

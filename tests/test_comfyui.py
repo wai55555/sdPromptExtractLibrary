@@ -451,6 +451,87 @@ class RealNodeTest(unittest.TestCase):
         self.assertEqual(result.status, "unextracted")
 
 
+class EmptyDelimiterTest(unittest.TestCase):
+    def test_explicit_empty_delimiter_links_and_literals_are_used(self):
+        base = {
+            "1": {"class_type": "StringConstant", "inputs": {"string": ""}},
+            "2": {"class_type": "StringConstant", "inputs": {"string": "a"}},
+            "3": {"class_type": "StringConstant", "inputs": {"string": "b"}},
+            "5": {"class_type": "CLIPTextEncode", "inputs": {"text": ["4", 0]}},
+            "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "n"}},
+            "7": {"class_type": "KSampler", "inputs": {"positive": ["5", 0], "negative": ["6", 0]}},
+        }
+        # JoinStrings: 空文字列のリンク／リテラルとも空区切り（既定の " " に落ちない）。
+        for delimiter in (["1", 0], ""):
+            graph = dict(base)
+            graph["4"] = {"class_type": "JoinStrings",
+                          "inputs": {"string1": ["2", 0], "string2": ["3", 0], "delimiter": delimiter}}
+            result = extract(prompt_record(json.dumps(graph)))
+            self.assertEqual(result.pos, "ab", repr(delimiter))
+        # Text Concatenate (JPS): 空リテラルは空区切り。
+        graph = dict(base)
+        graph["4"] = {"class_type": "Text Concatenate (JPS)",
+                      "inputs": {"text1": ["2", 0], "text2": ["3", 0], "delimiter": ""}}
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertEqual(result.pos, "ab")
+
+    def test_missing_delimiter_uses_default(self):
+        graph = {
+            "2": {"class_type": "StringConstant", "inputs": {"string": "a"}},
+            "3": {"class_type": "StringConstant", "inputs": {"string": "b"}},
+            "4": {"class_type": "JoinStrings", "inputs": {"string1": ["2", 0], "string2": ["3", 0]}},
+            "5": {"class_type": "CLIPTextEncode", "inputs": {"text": ["4", 0]}},
+            "7": {"class_type": "KSampler", "inputs": {"positive": ["5", 0]}},
+        }
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertEqual(result.pos, "a b")
+
+
+class SharedDagTest(unittest.TestCase):
+    def test_shared_dag_is_memoized(self):
+        # 未解決の葉を持つ菱形 30 段。メモ化がないと 2^30 回の評価になる。
+        depth = 30
+        graph = {"0": {"class_type": "Mystery", "inputs": {}}}
+        for i in range(1, depth + 1):
+            graph[str(i)] = {"class_type": "StringConcatenate",
+                             "inputs": {"string_a": [str(i - 1), 0], "string_b": [str(i - 1), 0], "delimiter": ","}}
+        graph["a"] = {"class_type": "CLIPTextEncode", "inputs": {"text": [str(depth), 0]}}
+        graph["b"] = {"class_type": "CLIPTextEncode", "inputs": {"text": "neg"}}
+        graph["c"] = {"class_type": "KSampler", "inputs": {"positive": ["a", 0], "negative": ["b", 0]}}
+        import time
+        started = time.time()
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertLess(time.time() - started, 2.0)
+        self.assertEqual(result.status, "unextracted")
+
+    def test_memoized_dag_keeps_semantics(self):
+        graph = {"0": {"class_type": "PrimitiveString", "inputs": {"value": "x"}}}
+        for i in range(1, 4):
+            graph[str(i)] = {"class_type": "StringConcatenate",
+                             "inputs": {"string_a": [str(i - 1), 0], "string_b": [str(i - 1), 0], "delimiter": "|"}}
+        graph["a"] = {"class_type": "CLIPTextEncode", "inputs": {"text": ["3", 0]}}
+        graph["c"] = {"class_type": "KSampler", "inputs": {"positive": ["a", 0]}}
+        expected = "x"
+        for _ in range(3):
+            expected = expected + "|" + expected
+        self.assertEqual(extract(prompt_record(json.dumps(graph))).pos, expected)
+
+
+class EncoderPortsDepthTest(unittest.TestCase):
+    def test_deep_encoder_ports_chain_hits_depth_limit(self):
+        # Efficient Loader（EncoderPorts）を 70 段つなぐと深さ上限で未抽出になる
+        # （Python も Rust と同じく深さを引き継ぐ）。
+        graph = {}
+        count = 70
+        for i in range(count):
+            node = {"class_type": "Efficient Loader",
+                    "inputs": {"positive": "base text" if i == count - 1 else [str(i + 1), 1]}}
+            graph[str(i)] = node
+        graph["s"] = {"class_type": "KSampler", "inputs": {"positive": ["0", 1], "negative": ["1", 2]}}
+        result = extract(prompt_record(json.dumps(graph)))
+        self.assertEqual(result.status, "unextracted")
+
+
 class CyclicGraphTest(unittest.TestCase):
     def test_cyclic_delimiter_links_do_not_raise(self):
         # 連結ノード 2 個が区切り入力を指し合う循環。深さの上限が効き、未解決になる。

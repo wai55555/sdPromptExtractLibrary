@@ -57,6 +57,10 @@ class Resolver:
     def __init__(self, graph: Graph) -> None:
         self.graph = graph
         self.used: set[str] = set()
+        # 共有 DAG の再評価を避けるメモ（キー → (結果, 消費したノード, サブツリーの高さ)）。
+        self._text_memo: dict[tuple[str, int], tuple[str | None, frozenset[str], int]] = {}
+        self._cond_memo: dict[tuple[str, int, str], tuple[str | None, frozenset[str], int]] = {}
+        self._max_depth_seen = 0
 
     # -- 入口 ---------------------------------------------------------
     def resolve(self) -> GraphResolution:
@@ -141,9 +145,34 @@ class Resolver:
 
     # -- CONDITIONING を1段辿る ---------------------------------------
     def _conditioning(self, link, role: str, depth: int = 0) -> str | None:
-        if depth > _MAX_DEPTH or not isinstance(link, tuple):
+        if depth > _MAX_DEPTH:
+            if depth > self._max_depth_seen:
+                self._max_depth_seen = depth
+            return None
+        if not isinstance(link, tuple):
             return None
         node_id, slot = link
+        key = (node_id, slot, role)
+        entry = self._cond_memo.get(key)
+        if entry is not None:
+            text, consumed, height = entry
+            if depth + height <= _MAX_DEPTH:
+                self.used.update(consumed)
+                if depth + height > self._max_depth_seen:
+                    self._max_depth_seen = depth + height
+                return text
+        previous_max = self._max_depth_seen
+        self._max_depth_seen = max(previous_max, depth)
+        used_before = set(self.used)
+        text = self._conditioning_node(node_id, slot, role, depth)
+        reached = self._max_depth_seen
+        height = reached - depth
+        if depth + height <= _MAX_DEPTH:
+            self._cond_memo[key] = (text, frozenset(self.used - used_before), height)
+        self._max_depth_seen = max(previous_max, reached)
+        return text
+
+    def _conditioning_node(self, node_id: str, slot: int, role: str, depth: int) -> str | None:
         node = self.graph.nodes.get(node_id)
         if node is None:
             return None
@@ -168,7 +197,8 @@ class Resolver:
                 if isinstance(value, str):
                     return value or None
                 if spec.kind == table.ENCODER_PORTS:
-                    text = self._text(value)
+                    # 深さは引き継ぐ（0 に戻すと Python/Rust で境界がずれる）。
+                    text = self._text(value, depth + 1)
                     if text:
                         return text
                 return self._conditioning(value, role, depth + 1)
@@ -228,7 +258,7 @@ class Resolver:
         # アンカーの入力キーが役割を明示しているので（pos/neg）、その本文を
         # その役割のテキストとして解決する（``docs/decisions.md`` の D-4）。
         if kind in (table.TEXT, table.CONCAT, table.DYNAMIC):
-            text = self._text(link, depth + 1)
+            text = self._text((node_id, slot), depth + 1)
             return text or None
 
         # COMBINE / ZERO / EXTERNAL / ANCHOR / GUIDER は CONDITIONING の役割を
@@ -291,12 +321,35 @@ class Resolver:
     # -- STRING の解決 ------------------------------------------------
     def _text(self, value, depth: int = 0) -> str | None:
         if depth > _MAX_DEPTH:
+            if depth > self._max_depth_seen:
+                self._max_depth_seen = depth
             return None
         if isinstance(value, str):
             return value
         if not isinstance(value, tuple):
             return None
-        node_id, _slot = value
+        node_id, slot = value
+        key = (node_id, slot)
+        entry = self._text_memo.get(key)
+        if entry is not None:
+            text, consumed, height = entry
+            if depth + height <= _MAX_DEPTH:
+                self.used.update(consumed)
+                if depth + height > self._max_depth_seen:
+                    self._max_depth_seen = depth + height
+                return text
+        previous_max = self._max_depth_seen
+        self._max_depth_seen = max(previous_max, depth)
+        used_before = set(self.used)
+        text = self._text_node(node_id, slot, depth)
+        reached = self._max_depth_seen
+        height = reached - depth
+        if depth + height <= _MAX_DEPTH:
+            self._text_memo[key] = (text, frozenset(self.used - used_before), height)
+        self._max_depth_seen = max(previous_max, reached)
+        return text
+
+    def _text_node(self, node_id: str, _slot: int, depth: int) -> str | None:
         node = self.graph.nodes.get(node_id)
         if node is None:
             return None
@@ -396,10 +449,11 @@ class Resolver:
                 return None
             raw = text
         if isinstance(raw, str):
+            # 明示された区切り（空文字列を含む）をそのまま使う。
+            # 未指定（キーが無い）のときだけ既定値に落とす。
             if spec.class_type == "Text Concatenate (JPS)":
                 return NAMED_DELIMITERS.get(raw.lower(), raw)
-            if raw != "":
-                return raw
+            return raw
         return spec.default_delimiter
 
     # -- 未接続テキスト -----------------------------------------------

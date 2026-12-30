@@ -161,6 +161,12 @@
 - **U-L19（決定済み 2026-12-10）**：フラット形式（NovelAI／A1111／SwarmUI／InvokeAI）の pos/neg 意味論は、importer §6／ライブラリと aiMetaViewer 自身のパーサで二重実装のまま受け入れて閉じる。正は importer §6／ライブラリ側とし、食い違いが見つかった場合はライブラリ側へ寄せて重複を解消する。新たな適合確認作業は起こさない
 - **U-L20（決定済み 2026-12-10）**：U-L16 の部分的取り込みの内訳として、U-L6／U-L10／U-L11 は aiMetaViewer への取り込み対象に確定する（該当ノードがある workflow でのみ効き、負ケースのコストがほぼゼロのため）。§4.3 とフォールバックは aiMetaViewer 側で個別に判定する。実施はいずれも aiMetaViewer 側の作業として切り分ける
 
+### JPEG COM 内 JSON の抽出拡張（2026-12-28 決定）
+
+- JPEG COM（0xFE）の本文は、NovelAI 設定 JSON（PNG の `Comment` と同じ `prompt`／`uc`）に加えて、ComfyUI の prompt JSON（全ノードに `class_type` を持つ API 形式）・workflow JSON（`nodes` と `links` が配列の UI 形式）・SwarmUI の `sui_image_params` JSON も候補にする。判定は PNG テキストチャンク側の構造判定を流用し、汎用 JSON は検出しない。実物の JPEG COM に ComfyUI／SwarmUI JSON がある画像は確認されていない（実物なし、根拠は decisions.md D-33）
+- 連結ノードの区切りは、明示された値（空文字列を含む）をそのまま採用する。未指定（入力キーが無い）のときだけ既定値に落とす
+- 共有 DAG の評価はメモ化する（深さ上限による切り捨ての意味論は変えない）。EncoderPorts 経路でも深さを引き継ぐ（D-34）
+
 ## 10. フェーズ
 
 - **Phase 0**：実サンプル棚卸しとフィクスチャ集の初版（生成元ごとに実物最低1件、ComfyUI は prompt 形式・workflow 形式・parameters フォールバック・複数アンカー・未接続テキストの各ケースを含む）。Muse 側既存資産の棚卸し結果は `prompt-extract-library-phase0-inventory.md`（ComfyUI 中核ケースは着手可、フラット形式実物・txt サイドカー実物・guider 実物は不足）

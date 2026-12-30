@@ -109,6 +109,58 @@ pub fn is_novelai_settings_json(body: &str) -> bool {
         && obj.get("Description").is_some()
 }
 
+/// API 形式の ComfyUI グラフ（全値が class_type を持つオブジェクト）か。
+pub fn is_comfy_api_prompt_json(value: &Value) -> bool {
+    let Some(map) = value.as_object() else {
+        return false;
+    };
+    if map.is_empty() {
+        return false;
+    }
+    map.values().all(|node| {
+        node.as_object()
+            .and_then(|node| node.get("class_type"))
+            .and_then(Value::as_str)
+            .is_some()
+    })
+}
+
+/// UI 形式の ComfyUI workflow（nodes 配列＋links 配列）か。
+pub fn is_comfy_workflow_json(value: &Value) -> bool {
+    value
+        .as_object()
+        .map(|obj| {
+            obj.get("nodes").map(Value::is_array).unwrap_or(false)
+                && obj.get("links").map(Value::is_array).unwrap_or(false)
+        })
+        .unwrap_or(false)
+}
+
+/// JPEG COM 本文が ComfyUI のグラフ JSON なら、その候補種別（prompt/workflow）を返す。
+pub fn comfy_carrier_kinds(body: &str) -> Vec<&'static str> {
+    let Some(obj) = parse_json_object(body) else {
+        return Vec::new();
+    };
+    let mut kinds: Vec<&'static str> = Vec::new();
+    if let Some(inner) = obj.get("prompt") {
+        if inner.is_object() && is_comfy_api_prompt_json(inner) {
+            kinds.push("prompt");
+        }
+    }
+    if kinds.is_empty() && is_comfy_api_prompt_json(&obj) {
+        kinds.push("prompt");
+    }
+    if is_comfy_workflow_json(&obj)
+        || obj
+            .get("workflow")
+            .map(is_comfy_workflow_json)
+            .unwrap_or(false)
+    {
+        kinds.push("workflow");
+    }
+    kinds
+}
+
 /// JPEG COM の NovelAI 設定 JSON から (pos, neg) を作る。
 ///
 /// 既存の [`novelai_pair`] を再利用する。通常は本文自身が設定 JSON
@@ -307,6 +359,11 @@ pub fn collect(records: &[Record]) -> Candidates {
                         cand.detected.insert(NOVELAI);
                         if let Some(pair) = novelai_comment_pair(body) {
                             cand.novelai.push(pair);
+                        }
+                    } else if !comfy_carrier_kinds(body).is_empty() {
+                        cand.detected.insert(COMFYUI);
+                        for kind in comfy_carrier_kinds(body) {
+                            cand.comfy.push((kind, body.to_string()));
                         }
                     } else if let Some(params) = swarmui_params(body) {
                         cand.detected.insert(SWARMUI);

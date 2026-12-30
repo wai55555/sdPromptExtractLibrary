@@ -10,18 +10,20 @@
 - 実装：Python（Phase 1）と Rust（Phase 2、`rust/`）。JavaScript（aiMetaViewer）は
   Phase 3。Rust は importer の §6 実装を置き換える（`sdGalleryImporter` が
   `rust/` をパス依存で使う）。
-- **semantics_version：初版 `0.1.0`、現行 `0.2.4`**（変遷: 0.2.0 = Phase 2 移行、
+- **semantics_version：初版 `0.1.0`、現行 `0.2.5`**（変遷: 0.2.0 = Phase 2 移行、
   0.2.1 = CR 連結のウィジェット順、0.2.2 = JPEG COM の NovelAI JSON、0.2.3/0.2.4 =
-  JSON 境界・循環の堅牢化。`src/prompt_extract/version.py`、`rust/src/version.rs`、
-  `pyproject.toml`・`__version__`・`rust/Cargo.toml`、
+  JSON 境界・循環の堅牢化、0.2.5 = JPEG COM の JSON 横展開と評価の最適化。
+  `src/prompt_extract/version.py`・`rust/src/version.rs`・
   `fixtures/*/*.json` の `expected.semantics_version` が同じ値）。
+  配布物の版（`pyproject.toml`・`__version__`・`rust/Cargo.toml` の `0.2.4`）は
+  semantics_version とは別系統で、リリース時に上げる。
 - 進捗：Phase 0（実サンプル棚卸し＋フィクスチャ初版）と Phase 1（Python 実装＋
   フィクスチャ適合）が完了。棚卸しは [`docs/phase0-inventory.md`](docs/phase0-inventory.md)、
   実装上の判断は [`docs/decisions.md`](docs/decisions.md)、検証は
   [`docs/verification.md`](docs/verification.md)。
 - 実物での裏取り：importer DB の `prompt_hash` **33,183 件すべてと一致**（`docs/verification.md` §0）。
-- JPEG COM（0xFE）の NovelAI 設定 JSON からも pos/neg を抽出する（PNG の
-  `Comment` と同じ `prompt`／`uc`。分類器と同じ構造確認を通過したものだけ）。
+- JPEG COM（0xFE）の本文は、NovelAI 設定 JSON（PNG の `Comment` と同じ `prompt`／`uc`）、
+  ComfyUI の prompt／workflow JSON、SwarmUI JSON を対象にする（構造確認を通過したものだけ）。
 - 初版に含める表の追加（実プロンプトで裏取りしたもの）: `KSampler //Inspire`、
   `CR Combine Prompt`、`CR Text Concatenate`、`WeiLinComfyUIPromptAllInOneNeg`。
   裏取りできないノード（`KSampler Adv. (Efficient)`・カスタム guider 等）は入れず、
@@ -42,7 +44,7 @@ result.neg                # 無ければ空文字列
 result.status             # 'extracted' / 'unextracted'
 result.provenance         # {'kind': 'novelai.comment_uc'}
 result.unconnected_texts  # 役割を決められなかったテキスト
-result.semantics_version  # '0.2.4'
+result.semantics_version  # '0.2.5'
 ```
 
 `extract_dict([...])` は同じ内容を仕様 §1.3 の dict 構造で返す。dict のレコード
@@ -63,7 +65,7 @@ PYTHONPATH=src python3 -c "from prompt_extract import extract; print(extract([])
 | `status` | `extracted`（pos が取れた）／`unextracted` |
 | `provenance` | `{"kind": ...}`＋未抽出理由 `reason`、複数アンカーの `anchors` |
 | `unconnected_texts` | 役割を決められなかったテキストノードの本文（推測で埋めない） |
-| `semantics_version` | 抽出意味論の版（現在 `0.2.4`） |
+| `semantics_version` | 抽出意味論の版（現在 `0.2.5`） |
 
 ## 仕組み（要点）
 
@@ -117,7 +119,7 @@ docs/
   decisions.md                     実装上の判断と未解決事項
   goal-package.md                  このリポジトリの作業指示（/goal 用パッケージ）
 fixtures/
-  novelai/ a1111/ swarmui/ invokeai/ comfyui/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 43 件）
+  novelai/ a1111/ swarmui/ invokeai/ comfyui/ jpeg-com/    JSON 1 件 1 ファイル（ファイル名＝ケース ID、全 49 件）
 src/prompt_extract/
   records.py    レコード群（入力）
   flat.py       フラット形式の抽出と候補の振り分け

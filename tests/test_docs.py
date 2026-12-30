@@ -1,7 +1,7 @@
 """ドキュメントと版の一致テスト（完了条件：semantics_version が doc と出力の両方にある）。"""
 
 import json
-import re
+import tomllib
 import unittest
 
 from prompt_extract import SEMANTICS_VERSION, __version__, extract
@@ -17,20 +17,19 @@ class DocumentationTest(unittest.TestCase):
             self.assertIn(SEMANTICS_VERSION, text, name)
 
     def test_version_is_in_code_and_output(self):
-        self.assertEqual(SEMANTICS_VERSION, "0.2.4")
+        self.assertEqual(SEMANTICS_VERSION, "0.2.5")
         self.assertEqual(extract([]).semantics_version, SEMANTICS_VERSION)
 
-    def test_package_and_crate_versions_match(self):
-        # パッケージ版（Python）・クレート版（Rust）も semantics_version に揃える。
-        self.assertEqual(__version__, SEMANTICS_VERSION)
-        pyproject = (repo_root() / "pyproject.toml").read_text(encoding="utf-8")
-        py_match = re.search(r'(?m)^version = "([^"]+)"', pyproject)
-        self.assertIsNotNone(py_match)
-        self.assertEqual(py_match.group(1), SEMANTICS_VERSION)
-        cargo = (repo_root() / "rust" / "Cargo.toml").read_text(encoding="utf-8")
-        cargo_match = re.search(r'(?m)^version = "([^"]+)"', cargo)
-        self.assertIsNotNone(cargo_match)
-        self.assertEqual(cargo_match.group(1), SEMANTICS_VERSION)
+    def test_package_and_crate_versions_are_consistent(self):
+        # 配布物の版（Python パッケージ・Rust クレート）は互いに一致させる。
+        # semantics_version とは別系統（配布版はリリース時に上げる）。
+        pyproject = tomllib.loads((repo_root() / "pyproject.toml").read_text(encoding="utf-8"))
+        cargo = tomllib.loads((repo_root() / "rust" / "Cargo.toml").read_text(encoding="utf-8"))
+        package_version = pyproject["project"]["version"]
+        crate_version = cargo["package"]["version"]
+        self.assertEqual(__version__, package_version)
+        self.assertEqual(crate_version, package_version)
+        self.assertEqual(package_version, "0.2.4")
 
     def test_version_is_in_every_fixture(self):
         for path, fixture in load_fixtures():

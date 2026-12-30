@@ -3,6 +3,7 @@
 規範は sdGalleryImporter 仕様 §6.1〜§6.3・§6.7。
 """
 
+import json
 import unittest
 
 from prompt_extract import Record, extract
@@ -233,6 +234,44 @@ class DispatchTest(unittest.TestCase):
         self.assertEqual(result.source, NOVELAI)
         self.assertEqual((result.pos, result.neg), ("pack desc", "nested uc"))
 
+    def test_comfyui_prompt_json_in_jpeg_comment_is_extracted(self):
+        body = json.dumps({
+            "1": {"class_type": "KSampler", "inputs": {"positive": ["2", 0], "negative": ["3", 0]}},
+            "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "synthetic comfy pos"}},
+            "3": {"class_type": "CLIPTextEncode", "inputs": {"text": "synthetic comfy neg"}},
+        })
+        result = extract(records(("JpegComment", None, body)))
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual((result.pos, result.neg), ("synthetic comfy pos", "synthetic comfy neg"))
+        self.assertEqual(result.provenance["kind"], "comfyui.prompt")
+
+    def test_comfyui_workflow_json_in_jpeg_comment_is_extracted(self):
+        body = json.dumps({
+            "nodes": [
+                {"id": 1, "type": "CLIPTextEncode", "widgets_values": ["synthetic pos"], "inputs": []},
+                {"id": 2, "type": "CLIPTextEncode", "widgets_values": ["synthetic neg"], "inputs": []},
+                {"id": 3, "type": "KSampler", "widgets_values": [1, 20, 7.0, "euler", "normal", 1.0],
+                 "inputs": [{"name": "positive", "link": 1}, {"name": "negative", "link": 2}]},
+            ],
+            "links": [[1, 1, 0, 3, 1, "CONDITIONING"], [2, 2, 0, 3, 2, "CONDITIONING"]],
+        })
+        result = extract(records(("JpegComment", None, body)))
+        self.assertEqual(result.source, "comfyui")
+        self.assertEqual((result.pos, result.neg), ("synthetic pos", "synthetic neg"))
+        self.assertEqual(result.provenance["kind"], "comfyui.workflow")
+
+    def test_swarmui_json_in_jpeg_comment_is_extracted(self):
+        body = json.dumps({"sui_image_params": {"prompt": "synthetic sw pos", "negativeprompt": "synthetic sw neg"}})
+        result = extract(records(("JpegComment", None, body)))
+        self.assertEqual(result.source, SWARMUI)
+        self.assertEqual((result.pos, result.neg), ("synthetic sw pos", "synthetic sw neg"))
+
+    def test_generic_json_in_jpeg_comment_is_not_detected(self):
+        for body in ('{"foo": "bar", "n": 1}', '{"prompt": "text not a graph"}', "{not json"):
+            result = extract(records(("JpegComment", None, body)))
+            self.assertEqual(result.source, "unknown", body)
+            self.assertEqual(result.status, "unextracted")
+
     def test_a1111_marked_jpeg_comment_keeps_a1111(self):
         result = extract(records(("JpegComment", None, "p\nNegative prompt: n\nSteps: 1")))
         self.assertEqual(result.source, A1111)
@@ -285,7 +324,8 @@ class DispatchTest(unittest.TestCase):
 
     def test_unicode_whitespace_prefix_and_trailing_are_rejected(self):
         body = '{"prompt":"p","uc":"n","steps":1,"seed":2}'
-        for text in ("\u00a0" + body, "\u3000" + body, body + "\u00a0"):
+        for text in ("\u00a0" + body, "\u3000" + body, body + "\u00a0",
+                     body + "\u3000", body + "\x0b"):
             result = extract(records(("JpegComment", None, text)))
             self.assertEqual(result.source, "unknown", repr(text[:2]))
             self.assertIsNone(result.pos)

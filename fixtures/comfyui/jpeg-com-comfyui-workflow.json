@@ -1,0 +1,25 @@
+{
+  "case_id": "jpeg-com-comfyui-workflow",
+  "note": "合成（実物なし）。JPEG COM の本文が ComfyUI の UI 形式 workflow JSON（nodes＋links）のケース。",
+  "origin": "synthetic: JPEG COM の ComfyUI workflow JSON を固定する最小レコード",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "{\"nodes\": [{\"id\": 1, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"synthetic workflow pos\"], \"inputs\": []}, {\"id\": 2, \"type\": \"CLIPTextEncode\", \"widgets_values\": [\"synthetic workflow neg\"], \"inputs\": []}, {\"id\": 3, \"type\": \"KSampler\", \"widgets_values\": [1, 20, 7.0, \"euler\", \"normal\", 1.0], \"inputs\": [{\"name\": \"positive\", \"link\": 1}, {\"name\": \"negative\", \"link\": 2}]}], \"links\": [[1, 1, 0, 3, 1, \"CONDITIONING\"], [2, 2, 0, 3, 2, \"CONDITIONING\"]]}"
+      }
+    ]
+  },
+  "expected": {
+    "source": "comfyui",
+    "pos": "synthetic workflow pos",
+    "neg": "synthetic workflow neg",
+    "status": "extracted",
+    "provenance": {
+      "kind": "comfyui.workflow"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.5"
+  }
+}

@@ -124,7 +124,13 @@ fn integer_range_boundary_matches_serde() {
 #[test]
 fn unicode_whitespace_prefix_and_trailing_are_rejected() {
     let body = r#"{"prompt":"p","uc":"n","steps":1,"seed":2}"#;
-    for text in [format!("\u{00a0}{body}"), format!("\u{3000}{body}"), format!("{body}\u{00a0}")] {
+    for text in [
+        format!("\u{00a0}{body}"),
+        format!("\u{3000}{body}"),
+        format!("{body}\u{00a0}"),
+        format!("{body}\u{3000}"),
+        format!("{body}\u{000b}"),
+    ] {
         let result = extract(&jpeg_com(&text));
         assert_eq!(result.source, "unknown");
         assert!(result.pos.is_none());
@@ -139,4 +145,82 @@ fn unicode_whitespace_prefix_on_prompt_path_is_unextracted() {
     let result = extract(&[Record::new("PngText", body, Some("prompt"))]);
     assert_eq!(result.source, "comfyui");
     assert_eq!(result.status, "unextracted");
+}
+
+#[test]
+fn explicit_empty_delimiter_is_used() {
+    let base = |delimiter: &str| {
+        format!(
+            r#"{{
+                "1": {{"class_type": "StringConstant", "inputs": {{"string": ""}}}},
+                "2": {{"class_type": "StringConstant", "inputs": {{"string": "a"}}}},
+                "3": {{"class_type": "StringConstant", "inputs": {{"string": "b"}}}},
+                "4": {{"class_type": "JoinStrings", "inputs": {{"string1": ["2", 0], "string2": ["3", 0], "delimiter": {delimiter}}}}},
+                "5": {{"class_type": "CLIPTextEncode", "inputs": {{"text": ["4", 0]}}}},
+                "7": {{"class_type": "KSampler", "inputs": {{"positive": ["5", 0]}}}}
+            }}"#
+        )
+    };
+    for delimiter in [r#"["1", 0]"#, r#""""#] {
+        let result = extract(&[Record::new("PngText", base(delimiter), Some("prompt"))]);
+        assert_eq!(result.pos.as_deref(), Some("ab"), "{delimiter}");
+    }
+}
+
+#[test]
+fn deep_encoder_ports_chain_hits_depth_limit() {
+    let count = 70usize;
+    let mut graph = String::from("{");
+    for i in 0..count {
+        if i > 0 { graph.push(','); }
+        let positive = if i == count - 1 {
+            "\"base text\"".to_string()
+        } else {
+            format!("[\"{}\", 1]", i + 1)
+        };
+        graph.push_str(&format!(
+            r#""{i}": {{"class_type": "Efficient Loader", "inputs": {{"positive": {positive}}}}}"#
+        ));
+    }
+    graph.push_str(r#","s": {"class_type": "KSampler", "inputs": {"positive": ["0", 1], "negative": ["1", 2]}}}"#);
+    let result = extract(&[Record::new("PngText", graph, Some("prompt"))]);
+    assert_eq!(result.status, "unextracted");
+}
+
+#[test]
+fn shared_dag_is_memoized() {
+    let depth = 30usize;
+    let mut graph = String::from(r#"{"0": {"class_type": "Mystery", "inputs": {}}"#);
+    for i in 1..=depth {
+        graph.push_str(&format!(
+            r#","{i}": {{"class_type": "StringConcatenate", "inputs": {{"string_a": ["{p}", 0], "string_b": ["{p}", 0], "delimiter": ","}}}}"#,
+            p = i - 1
+        ));
+    }
+    graph.push_str(&format!(
+        r#","a": {{"class_type": "CLIPTextEncode", "inputs": {{"text": ["{depth}", 0]}}}},
+           "c": {{"class_type": "KSampler", "inputs": {{"positive": ["a", 0]}}}}}}"#
+    ));
+    let started = std::time::Instant::now();
+    let result = extract(&[Record::new("PngText", graph, Some("prompt"))]);
+    assert!(started.elapsed().as_secs_f64() < 2.0);
+    assert_eq!(result.status, "unextracted");
+}
+
+#[test]
+fn memoized_dag_keeps_semantics() {
+    let graph = r#"{
+        "0": {"class_type": "PrimitiveString", "inputs": {"value": "x"}},
+        "1": {"class_type": "StringConcatenate", "inputs": {"string_a": ["0", 0], "string_b": ["0", 0], "delimiter": "|"}},
+        "2": {"class_type": "StringConcatenate", "inputs": {"string_a": ["1", 0], "string_b": ["1", 0], "delimiter": "|"}},
+        "3": {"class_type": "StringConcatenate", "inputs": {"string_a": ["2", 0], "string_b": ["2", 0], "delimiter": "|"}},
+        "a": {"class_type": "CLIPTextEncode", "inputs": {"text": ["3", 0]}},
+        "c": {"class_type": "KSampler", "inputs": {"positive": ["a", 0]}}
+    }"#;
+    let result = extract(&[Record::new("PngText", graph, Some("prompt"))]);
+    let mut expected = String::from("x");
+    for _ in 0..3 {
+        expected = format!("{expected}|{expected}");
+    }
+    assert_eq!(result.pos.as_deref(), Some(expected.as_str()));
 }

@@ -1,0 +1,26 @@
+{
+  "case_id": "jpeg-com-plain-text",
+  "note": "負例（合成）。JSON でない通常テキストの COM は検出しない。",
+  "origin": "synthetic: JPEG COM の通常テキスト（負例）",
+  "input": {
+    "records": [
+      {
+        "source": "JpegComment",
+        "keyword": null,
+        "body": "made with some image editor"
+      }
+    ]
+  },
+  "expected": {
+    "source": "unknown",
+    "pos": null,
+    "neg": null,
+    "status": "unextracted",
+    "provenance": {
+      "kind": "unknown",
+      "reason": "no_pos"
+    },
+    "unconnected_texts": [],
+    "semantics_version": "0.2.5"
+  }
+}

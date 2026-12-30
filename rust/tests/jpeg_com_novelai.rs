@@ -61,3 +61,57 @@ fn a1111_marked_jpeg_comment_keeps_a1111() {
     assert_eq!(result.pos.as_deref(), Some("p"));
     assert_eq!(result.neg.as_deref(), Some("n"));
 }
+
+#[test]
+fn comfyui_prompt_json_in_jpeg_comment_is_extracted() {
+    let body = r#"{
+        "1": {"class_type": "KSampler", "inputs": {"positive": ["2", 0], "negative": ["3", 0]}},
+        "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "synthetic comfy pos"}},
+        "3": {"class_type": "CLIPTextEncode", "inputs": {"text": "synthetic comfy neg"}}
+    }"#;
+    let result = extract(&jpeg_com(body));
+    assert_eq!(result.source, "comfyui");
+    assert_eq!(result.pos.as_deref(), Some("synthetic comfy pos"));
+    assert_eq!(result.neg.as_deref(), Some("synthetic comfy neg"));
+    assert_eq!(result.provenance["kind"], "comfyui.prompt");
+}
+
+#[test]
+fn comfyui_workflow_json_in_jpeg_comment_is_extracted() {
+    let body = r#"{
+        "nodes": [
+            {"id": 1, "type": "CLIPTextEncode", "widgets_values": ["synthetic pos"], "inputs": []},
+            {"id": 2, "type": "CLIPTextEncode", "widgets_values": ["synthetic neg"], "inputs": []},
+            {"id": 3, "type": "KSampler", "widgets_values": [1, 20, 7.0, "euler", "normal", 1.0],
+             "inputs": [{"name": "positive", "link": 1}, {"name": "negative", "link": 2}]}
+        ],
+        "links": [[1, 1, 0, 3, 1, "CONDITIONING"], [2, 2, 0, 3, 2, "CONDITIONING"]]
+    }"#;
+    let result = extract(&jpeg_com(body));
+    assert_eq!(result.source, "comfyui");
+    assert_eq!(result.pos.as_deref(), Some("synthetic pos"));
+    assert_eq!(result.neg.as_deref(), Some("synthetic neg"));
+    assert_eq!(result.provenance["kind"], "comfyui.workflow");
+}
+
+#[test]
+fn swarmui_json_in_jpeg_comment_is_extracted() {
+    let body = r#"{"sui_image_params": {"prompt": "synthetic sw pos", "negativeprompt": "synthetic sw neg"}}"#;
+    let result = extract(&jpeg_com(body));
+    assert_eq!(result.source, "swarmui");
+    assert_eq!(result.pos.as_deref(), Some("synthetic sw pos"));
+    assert_eq!(result.neg.as_deref(), Some("synthetic sw neg"));
+}
+
+#[test]
+fn generic_json_in_jpeg_comment_is_not_detected() {
+    for body in [
+        r#"{"foo": "bar", "n": 1}"#,
+        r#"{"prompt": "text not a graph"}"#,
+        "{not json",
+    ] {
+        let result = extract(&jpeg_com(body));
+        assert_eq!(result.source, "unknown", "{body}");
+        assert_eq!(result.status, "unextracted", "{body}");
+    }
+}
